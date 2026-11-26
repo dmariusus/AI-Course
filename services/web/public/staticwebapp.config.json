@@ -1,4 +1,25 @@
 {
+  "auth": {
+    "identityProviders": {
+      "customOpenIdConnectProviders": {
+        "class": {
+          "registration": {
+            "clientIdSettingName": "AI_CLASS_HOST_CLIENT_ID",
+            "clientCredential": {
+              "clientSecretSettingName": "AI_CLASS_HOST_CLIENT_SECRET"
+            },
+            "openIdConnectConfiguration": {
+              "wellKnownOpenIdConfiguration": "https://abentaaiclass.ciamlogin.com/96c7c3e3-47e3-4592-8154-4e73d37dd0e4/v2.0/.well-known/openid-configuration"
+            }
+          },
+          "login": {
+            "nameClaimType": "name",
+            "scopes": ["openid", "profile", "email"]
+          }
+        }
+      }
+    }
+  },
   "routes": [
     {
       "route": "/manifest.webmanifest",
@@ -36,7 +57,7 @@
   "responseOverrides": {
     "401": {
       "statusCode": 302,
-      "redirect": "/.auth/login/aad?post_login_redirect_uri=.referrer"
+      "redirect": "/.auth/login/class?post_login_redirect_uri=.referrer"
     }
   },
   "mimeTypes": {
