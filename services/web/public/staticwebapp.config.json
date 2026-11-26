@@ -26,6 +26,18 @@
       "allowedRoles": ["anonymous"]
     },
     {
+      "route": "/auth-callback.html",
+      "allowedRoles": ["anonymous"]
+    },
+    {
+      "route": "/assets/auth-callback-*",
+      "allowedRoles": ["anonymous"]
+    },
+    {
+      "route": "/assets/Configuration-*",
+      "allowedRoles": ["anonymous"]
+    },
+    {
       "route": "/manifest.webmanifest",
       "allowedRoles": ["anonymous"]
     },
