@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160" role="img" aria-labelledby="title description">
+  <title id="title">Explore an AI project studio</title>
+  <desc id="description">A model playground connects a cloud service, an AI model, and a project workspace.</desc>
+  <rect width="360" height="160" rx="18" fill="#f1edf7"/>
+  <path d="M72 83h89m68 0h61" stroke="#9e8abb" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 8"/>
+  <rect x="18" y="34" width="91" height="93" rx="14" fill="#fffaf2" stroke="#d7cce6" stroke-width="2"/>
+  <path d="M41 78c0-11 9-20 20-20 8 0 14 4 17 11 9-1 17 6 17 15s-7 15-16 15H54c-8 0-13-7-13-14 0-3 0-5 0-7z" fill="#dceae3"/>
+  <path d="M47 105h34" stroke="#7ea893" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="181" cy="83" r="39" fill="#8fc7bd" stroke="#26364a" stroke-width="3"/>
+  <path d="m181 60 5 14 15 1-12 9 4 14-12-8-13 8 5-14-12-9 15-1z" fill="#fff0a9"/>
+  <rect x="251" y="34" width="91" height="93" rx="14" fill="#fffaf2" stroke="#d7cce6" stroke-width="2"/>
+  <rect x="264" y="49" width="64" height="8" rx="4" fill="#8b70b0"/>
+  <rect x="264" y="66" width="46" height="6" rx="3" fill="#c8bdd8"/>
+  <rect x="264" y="80" width="57" height="6" rx="3" fill="#c8bdd8"/>
+  <rect x="264" y="97" width="38" height="14" rx="7" fill="#3d7768"/>
+  <circle cx="181" cy="34" r="8" fill="#e8aa58"/>
+  <path d="M181 26V15" stroke="#e8aa58" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="181" cy="132" r="8" fill="#c66d45"/>
+  <path d="M181 140v7" stroke="#c66d45" stroke-width="4" stroke-linecap="round"/>
+</svg>

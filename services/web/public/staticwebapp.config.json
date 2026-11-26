@@ -1,0 +1,48 @@
+{
+  "routes": [
+    {
+      "route": "/manifest.webmanifest",
+      "allowedRoles": ["anonymous"]
+    },
+    {
+      "route": "/sw.js",
+      "allowedRoles": ["anonymous"]
+    },
+    {
+      "route": "/offline.html",
+      "allowedRoles": ["anonymous"]
+    },
+    {
+      "route": "/install.html",
+      "allowedRoles": ["anonymous"]
+    },
+    {
+      "route": "/launch.html",
+      "allowedRoles": ["anonymous"]
+    },
+    {
+      "route": "/icons/*",
+      "allowedRoles": ["anonymous"]
+    },
+    {
+      "route": "/.well-known/*",
+      "allowedRoles": ["anonymous"]
+    },
+    {
+      "route": "/*",
+      "allowedRoles": ["authenticated"]
+    }
+  ],
+  "responseOverrides": {
+    "401": {
+      "statusCode": 302,
+      "redirect": "/.auth/login/aad?post_login_redirect_uri=.referrer"
+    }
+  },
+  "mimeTypes": {
+    ".webmanifest": "application/manifest+json"
+  },
+  "globalHeaders": {
+    "Cache-Control": "private, no-store"
+  }
+}

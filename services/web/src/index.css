@@ -1,0 +1,73 @@
+:root {
+  font-family: "Segoe UI", Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #15223b;
+  background: #eef1f7;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  overflow-x: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible,
+a:focus-visible {
+  outline: 3px solid #295dad;
+  outline-offset: 3px;
+}
+
+::selection {
+  color: #101a35;
+  background: #bce9df;
+}
+
+.access-screen {
+  width: min(28rem, calc(100% - 2rem));
+  margin: 12vh auto;
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+  border-radius: 1rem;
+  background: white;
+}
+
+.access-screen > span { color: #305b85; font-weight: 700; }
+.access-screen h1 { margin: 0.75rem 0; }
+.access-screen p { line-height: 1.55; overflow-wrap: anywhere; }
+.access-screen button {
+  min-height: 44px;
+  margin: 0.25rem 0.5rem 0 0;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  color: white;
+  background: #224baa;
+  cursor: pointer;
+}

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Pachailang mascot</title>
+  <style>
+    #hat { transform-box: fill-box; transform-origin: 50% 100%; animation: hat-wiggle 3.6s ease-in-out infinite; }
+    @keyframes hat-wiggle {
+      0%, 100% { transform: rotate(0deg); }
+      35% { transform: rotate(-3deg); }
+      70% { transform: rotate(2deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #hat { animation: none; }
+    }
+  </style>
+  <circle cx="64" cy="64" r="62" fill="#e7f1e9"/>
+  <g id="hat">
+    <path d="M24 50c15-7 65-7 80 0-2 8-14 12-40 12S26 58 24 50z" fill="#df761f" stroke="#26364a" stroke-width="4" stroke-linejoin="round"/>
+    <path d="m31 50 26-37q7-11 14 0l28 37c-18 7-50 7-68 0z" fill="#f18b30" stroke="#26364a" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M43 32c13 5 27 5 41 1l5 8c-17 5-33 5-51 0z" fill="#ffc15a"/>
+  </g>
+  <path d="M42 54h44v42c0 12-9 21-22 21s-22-9-22-21z" fill="#8fc7bd" stroke="#26364a" stroke-width="4"/>
+  <rect x="47" y="64" width="34" height="23" rx="10" fill="#26364a"/>
+  <circle cx="57" cy="74" r="4" fill="#89dcf0"/>
+  <circle cx="71" cy="74" r="4" fill="#89dcf0"/>
+  <path d="M59 81q5 5 10 0" fill="none" stroke="#d7f0eb" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="m64 97-2-2c-5-5-11 2 0 9 11-7 5-14 0-9z" fill="#f3bc61"/>
+</svg>

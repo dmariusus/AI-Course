@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#eef1f7" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>AI for Everyone</title>
+    <style>
+      :root { font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif; color: #15223b; background: #eef1f7; }
+      body { min-height: 100vh; margin: 0; display: grid; place-items: center; }
+      a { color: #224baa; }
+    </style>
+    <script>
+      // Store builds start here (anonymous) because the sign-in redirect drops the query string and referrer.
+      // The app reads the saved channel to decide whether to sell through the store, the website, or not at all.
+      (function () {
+        var channels = ['web', 'microsoft', 'google-play', 'apple', 'amazon']
+        var requested = new URLSearchParams(location.search).get('store')
+        var referrer = document.referrer
+        var channel = channels.indexOf(requested) >= 0 ? requested
+          : referrer.indexOf('app-info://platform/microsoft-store') === 0 ? 'microsoft'
+            : referrer.indexOf('android-app://') === 0 ? 'google-play'
+              : null
+        try {
+          if (channel) sessionStorage.setItem('ai-for-everyone.store-channel', channel)
+        } catch (error) {
+          // Without session storage the app falls back to its own detection.
+        }
+        location.replace('/')
+      })()
+    </script>
+  </head>
+  <body>
+    <p>Opening AI for Everyone… <a href="/">Continue</a></p>
+  </body>
+</html>

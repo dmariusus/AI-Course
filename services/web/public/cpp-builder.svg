@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160" role="img" aria-labelledby="title description">
+  <title id="title">Build a C++ program with an AI coding partner</title>
+  <desc id="description">A beginner-friendly code window with colorful lines, a small robot, and a completed check.</desc>
+  <rect width="360" height="160" rx="18" fill="#eaf0eb"/>
+  <rect x="18" y="14" width="324" height="132" rx="12" fill="#26364a"/>
+  <path d="M18 42h324" stroke="#42536a" stroke-width="2"/>
+  <circle cx="34" cy="28" r="4" fill="#d78065"/>
+  <circle cx="49" cy="28" r="4" fill="#e9bd67"/>
+  <circle cx="64" cy="28" r="4" fill="#7ba997"/>
+  <text x="286" y="33" fill="#d8c9ef" font-family="Arial,sans-serif" font-size="12" font-weight="700">C++</text>
+  <path d="M39 60h14m-14 17h26m-26 17h19m-19 17h28" stroke="#e6b470" stroke-width="6" stroke-linecap="round"/>
+  <path d="M74 60h124m-108 17h106m-125 17h90m-74 17h104" stroke="#8fc7bd" stroke-width="6" stroke-linecap="round"/>
+  <path d="M202 60h53m-33 17h71m-72 17h48m-37 17h79" stroke="#b8a2dc" stroke-width="6" stroke-linecap="round"/>
+  <rect x="281" y="56" width="42" height="58" rx="13" fill="#f4eee2" stroke="#8fc7bd" stroke-width="3"/>
+  <rect x="288" y="68" width="28" height="19" rx="8" fill="#26364a"/>
+  <circle cx="296" cy="77" r="2.5" fill="#89dcf0"/>
+  <circle cx="308" cy="77" r="2.5" fill="#89dcf0"/>
+  <path d="M297 82q5 4 10 0" fill="none" stroke="#d7f0eb" stroke-width="2" stroke-linecap="round"/>
+  <path d="m293 100 6 6 12-13" fill="none" stroke="#3d7768" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="320" cy="125" r="12" fill="#d4e8dd"/>
+  <path d="m314 125 4 4 8-9" fill="none" stroke="#3d7768" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

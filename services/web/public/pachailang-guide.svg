@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" role="img" aria-labelledby="title description">
+  <title id="title">Pachailang, your AI learning guide</title>
+  <desc id="description">A friendly blue robot in an orange wizard hat and purple scarf, with a glowing heart, surrounded by small learning cards.</desc>
+  <defs>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f8efd9"/>
+      <stop offset="1" stop-color="#e4f0e9"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#b9e5d8"/>
+      <stop offset="1" stop-color="#78b8b2"/>
+    </linearGradient>
+    <radialGradient id="heart">
+      <stop stop-color="#fff5a8"/>
+      <stop offset=".48" stop-color="#ffbe67"/>
+      <stop offset="1" stop-color="#e77960"/>
+    </radialGradient>
+    <filter id="soft-shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#33445a" flood-opacity=".14"/>
+    </filter>
+    <style>
+      #hat { transform-box: fill-box; transform-origin: 50% 100%; animation: hat-wiggle 3.6s ease-in-out infinite; }
+      @keyframes hat-wiggle {
+        0%, 100% { transform: rotate(0deg); }
+        35% { transform: rotate(-2.5deg); }
+        70% { transform: rotate(1.5deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #hat { animation: none; }
+      }
+    </style>
+  </defs>
+  <rect x="12" y="12" width="616" height="496" rx="42" fill="url(#backdrop)" stroke="#e0d3bd" stroke-width="2"/>
+  <circle cx="320" cy="247" r="169" fill="#ffffff" opacity=".45"/>
+  <path d="M39 423c94-31 172-5 274-17s185-39 288-7v88H39z" fill="#d4e4d7"/>
+  <rect x="79" y="138" width="105" height="82" rx="14" fill="#fffaf2" stroke="#d8cbb5" stroke-width="3"/>
+  <path d="M93 158h75M93 176h54M93 194h64" stroke="#86a99c" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="145" cy="112" r="29" fill="#fffaf2" stroke="#d8cbb5" stroke-width="3"/>
+  <path d="m145 95 5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z" fill="#eaa95b"/>
+  <rect x="465" y="126" width="111" height="88" rx="16" fill="#fffaf2" stroke="#d8cbb5" stroke-width="3"/>
+  <path d="M481 185c13-23 23 7 36-17s20 11 34-15" fill="none" stroke="#8a75ae" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="481" cy="185" r="5" fill="#c66d45"/>
+  <circle cx="551" cy="153" r="5" fill="#3d7768"/>
+  <g fill="#e8aa58">
+    <path d="m454 287 6 14 15 1-11 9 4 14-14-8-13 8 4-14-12-9 15-1z"/>
+    <path d="m199 283 4 9 10 1-8 6 3 10-9-5-9 5 3-10-8-6 10-1z"/>
+  </g>
+  <g stroke="#26364a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#soft-shadow)">
+    <path d="M264 286c-30 6-48 24-51 49l-4 42c-1 14 9 24 22 24 12 0 21-9 22-21l4-34"/>
+    <path d="M376 286c30 6 48 24 51 49l4 42c1 14-9 24-22 24-12 0-21-9-22-21l-4-34"/>
+    <rect x="265" y="265" width="110" height="140" rx="36" fill="#8fc7bd"/>
+    <path d="M287 397v30m66-30v30" fill="none"/>
+    <path d="M277 427h22m50 0h22" fill="none"/>
+  </g>
+  <path d="M272 281c29 17 67 18 96 0l-8 25c-24 18-56 18-80 0z" fill="#8b70b0" stroke="#26364a" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M351 298 373 315l-22 9z" fill="#a28ac2" stroke="#26364a" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M320 319c-8-12-27-5-24 9 2 10 24 25 24 25s22-15 24-25c3-14-16-21-24-9z" fill="url(#heart)" stroke="#fff1b1" stroke-width="3"/>
+  <rect x="238" y="126" width="164" height="145" rx="46" fill="url(#face)" stroke="#26364a" stroke-width="6" filter="url(#soft-shadow)"/>
+  <rect x="254" y="153" width="132" height="91" rx="31" fill="#26364a"/>
+  <ellipse cx="288" cy="190" rx="11" ry="15" fill="#89dcf0"/>
+  <ellipse cx="351" cy="190" rx="11" ry="15" fill="#89dcf0"/>
+  <circle cx="291" cy="185" r="4" fill="#fff"/>
+  <circle cx="354" cy="185" r="4" fill="#fff"/>
+  <path d="M301 218q18 17 37 0" fill="none" stroke="#d7f0eb" stroke-width="5" stroke-linecap="round"/>
+  <path d="M320 126V111" stroke="#26364a" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="320" cy="105" r="10" fill="#eea75a" stroke="#26364a" stroke-width="5"/>
+  <g id="hat">
+    <path d="M224 145c23-12 169-12 192 0-3 15-28 22-96 22s-93-7-96-22z" fill="#df761f" stroke="#26364a" stroke-width="6"/>
+    <path d="M244 145 300 44q13-22 27 0l67 101c-41 13-108 13-150 0z" fill="#f18b30" stroke="#26364a" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M277 90c28 11 59 12 89 2l12 19c-36 12-73 11-111-1z" fill="#ffc15a"/>
+    <path d="m319 35 5-12 5 12 12 2-9 8 3 12-11-6-10 6 3-12-9-8z" fill="#f3ce72"/>
+  </g>
+  <circle cx="217" cy="386" r="9" fill="#e9a86d"/>
+  <circle cx="423" cy="386" r="9" fill="#e9a86d"/>
+</svg>

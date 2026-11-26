@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#eef1f7" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <title>Offline — AI for Everyone</title>
+    <style>
+      :root { font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif; color: #15223b; background: #eef1f7; }
+      body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 1rem; box-sizing: border-box; }
+      main { width: min(26rem, 100%); padding: 2rem; border-radius: 1rem; background: white; text-align: center; }
+      img { width: 6rem; height: 6rem; border-radius: 1.25rem; }
+      h1 { margin: 1rem 0 0.5rem; font-size: 1.5rem; }
+      p { line-height: 1.55; }
+      button { min-height: 44px; padding: 0.5rem 1.25rem; border: 0; border-radius: 0.5rem; color: white; background: #224baa; font: inherit; cursor: pointer; }
+      button:focus-visible { outline: 3px solid #295dad; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon.svg" alt="" />
+      <h1>You're offline</h1>
+      <p>Lessons and your progress load from your account, so connect to the internet to keep learning.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

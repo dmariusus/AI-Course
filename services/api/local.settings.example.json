@@ -1,0 +1,35 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "AZURE_STORAGE_CONNECTION_STRING": "UseDevelopmentStorage=true",
+    "AZURE_TABLE_NAME": "CourseProgress",
+    "ENTRA_ISSUER": "https://<tenant-subdomain>.ciamlogin.com/<tenant-id>/v2.0",
+    "ENTRA_TENANT_ID": "<external-tenant-id>",
+    "ENTRA_API_AUDIENCE": "<api-app-client-id>",
+    "ENTRA_CLIENT_ID": "<spa-app-client-id>",
+    "ENTRA_REQUIRED_SCOPE": "progress.manage",
+    "AZURE_ACCESS_TABLE_NAME": "CourseAccess",
+    "ENTRA_ADMIN_ROLE": "Course.Admin",
+    "COURSE_ADMIN_ACCOUNT_IDS": "",
+    "WEB_ORIGIN": "http://localhost:5173",
+    "STRIPE_SECRET_KEY": "",
+    "STRIPE_WEBHOOK_SECRET": "",
+    "COINBASE_API_KEY_ID": "",
+    "COINBASE_API_KEY_SECRET": "",
+    "COINBASE_WEBHOOK_SECRET": "",
+    "GOOGLE_PLAY_PACKAGE_NAME": "",
+    "GOOGLE_PLAY_PRODUCT_ID": "",
+    "GOOGLE_PLAY_PRODUCT_TYPE": "one-time",
+    "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON": "",
+    "APPLE_BUNDLE_ID": "",
+    "APPLE_PRODUCT_ID": "",
+    "APPLE_ISSUER_ID": "",
+    "APPLE_KEY_ID": "",
+    "APPLE_PRIVATE_KEY": ""
+  },
+  "Host": {
+    "CORS": "http://localhost:5173,http://127.0.0.1:5173"
+  }
+}

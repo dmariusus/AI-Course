@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Returning to AI for Everyone</title>
+  </head>
+  <body>
+    <p id="status" role="status">Returning to the course…</p>
+    <script type="module">
+      import { broadcastResponseToMainFrame } from '@azure/msal-browser/redirect-bridge'
+      broadcastResponseToMainFrame().catch(() => {
+        document.getElementById('status').textContent = 'Close this window and sign in again from the course.'
+      })
+    </script>
+  </body>
+</html>
