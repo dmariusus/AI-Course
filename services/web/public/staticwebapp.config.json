@@ -22,6 +22,10 @@
   },
   "routes": [
     {
+      "route": "/.auth/*",
+      "allowedRoles": ["anonymous"]
+    },
+    {
       "route": "/manifest.webmanifest",
       "allowedRoles": ["anonymous"]
     },
