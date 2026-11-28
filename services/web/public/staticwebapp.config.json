@@ -1,7 +1,6 @@
 {
   "routes": [
-    { "route": "/ai-class", "rewrite": "/ai-class.html" },
-    { "route": "/ai-class/", "rewrite": "/ai-class.html" }
+    { "route": "/ai-class", "rewrite": "/ai-class.html" }
   ],
   "mimeTypes": {
     ".webmanifest": "application/manifest+json"
