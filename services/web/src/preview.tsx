@@ -18,5 +18,5 @@ if (localPreviewAvailable) {
     : (await import('./sampleCourse')).sampleCourse
   createRoot(document.getElementById('root')!).render(<PreviewCourse course={course} full={full} plan={plan} admin={admin} channel={channel} />)
 } else {
-  location.replace('/')
+  location.replace('/ai-class.html')
 }
