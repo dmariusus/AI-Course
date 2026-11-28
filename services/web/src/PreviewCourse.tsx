@@ -20,7 +20,6 @@ type PreviewCourseProps = {
 }
 
 const viewLinks = [
-  ['open course', '/preview.html?course=full'],
   ['free learner', '/preview.html?course=full&plan=free'],
   ['paid member', '/preview.html?course=full&plan=paid'],
   ['admin', '/preview.html?course=full&plan=free&admin=1'],
@@ -100,8 +99,7 @@ export function PreviewCourse({ course, full, plan, admin, channel }: PreviewCou
   const policy = channelPolicy(channel)
   const viewer = access.isAdmin ? 'an administrator'
     : access.plan === 'free' ? 'a free-plan learner'
-      : access.plan === 'paid' ? 'a paid member'
-        : 'a learner while the course is open to everyone'
+      : 'a paid member'
   const appStore = policy.store
   const storeBilling: StoreBillingControls | undefined = appStore && access.plan === 'free' ? {
     store: appStore,
@@ -131,7 +129,7 @@ export function PreviewCourse({ course, full, plan, admin, channel }: PreviewCou
       <span className="preview-links">View as: {linkList(viewLinks)} · <a href="/preview.html">2 sample lessons</a></span>
       <span className="preview-links">App builds: {linkList(appLinks)}</span>
     </>
-    : <><span>Local preview with 2 sample lessons. Nothing is saved or synced.</span><a href="/preview.html?course=full">See the full course</a></>
+    : <><span>Local preview with 2 sample lessons. Nothing is saved or synced.</span><a href="/preview.html?course=full&plan=paid">See the full course</a></>
   return <CourseExperience course={full ? gatedCourse : course} lessonId={lessonId} completed={completed}
     percent={Math.round(100 * completed.size / course.lessons.length)} progressReady
     authUser={null} authError={null} cloudStatus="local" cloudError={null} storageError={false}

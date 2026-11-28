@@ -155,6 +155,11 @@ test('Google Play subscriptions follow renewals and expiry through periodic re-c
     member.storePurchase = { ...member.storePurchase!, checkedAt: new Date(Date.now() - ms).toISOString() }
   }
 
+  assert.equal((await purchase(subscriberToken, { store: 'google-play', purchaseToken: 'sub-token-000001' })).status, 409)
+  await store.recordStorePurchase(subscriberId, {
+    store: 'google-play', purchaseId: 'sub-token-000001', productId: 'monthly', active: true,
+    expiresAt: subscription.lineItems[0].expiryTime,
+  })
   const bought = await purchase(subscriberToken, { store: 'google-play', purchaseToken: 'sub-token-000001' })
   assert.equal(bought.status, 200)
   assert.equal(store.members.get(subscriberId)?.expiresAt, subscription.lineItems[0].expiryTime)
@@ -162,17 +167,17 @@ test('Google Play subscriptions follow renewals and expiry through periodic re-c
 
   // Recently checked memberships are served without calling Google.
   assert.equal((await readCourse(subscriberToken)).plan, 'paid')
-  assert.equal(lookups, 1)
+  assert.equal(lookups, 2)
 
   subscription.lineItems[0].expiryTime = new Date(now + 50 * 86_400_000).toISOString()
   age(13 * 3_600_000)
   assert.equal((await readCourse(subscriberToken)).membership?.expiresAt, subscription.lineItems[0].expiryTime)
-  assert.equal(lookups, 2)
+  assert.equal(lookups, 3)
 
   outage = true
   age(13 * 3_600_000)
   assert.equal((await readCourse(subscriberToken)).plan, 'paid')
-  assert.equal(lookups, 3)
+  assert.equal(lookups, 4)
 
   outage = false
   subscription.subscriptionState = 'SUBSCRIPTION_STATE_EXPIRED'
@@ -187,6 +192,7 @@ test('Apple purchases are verified with the App Store Server API and bound to th
   const config = {
     APPLE_BUNDLE_ID: 'com.example.course',
     APPLE_PRODUCT_ID: 'com.example.course.full',
+    APPLE_PRODUCT_TYPE: 'one-time',
     APPLE_ISSUER_ID: '57246542-96fe-1a63-e053-0824d011072a',
     APPLE_KEY_ID: '2X9R4HXF34',
     APPLE_PRIVATE_KEY: appleKey.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
@@ -254,6 +260,11 @@ test('Apple purchases are verified with the App Store Server API and bound to th
   const subscribed = await purchase(subscriberToken, { store: 'apple', transactionId: '2000000555' })
   assert.equal(subscribed.status, 403)
   sandbox.set('2000000555', await signed({ ...base, appAccountToken: appAccountTokenFor(subscriberId), transactionId: '2000000555', originalTransactionId: '2000000500', type: 'Auto-Renewable Subscription', expiresDate: now - 86_400_000 }))
+  assert.equal((await purchase(subscriberToken, { store: 'apple', transactionId: '2000000555' })).status, 409)
+  await store.recordStorePurchase(subscriberId, {
+    store: 'apple', purchaseId: '2000000500', productId: config.APPLE_PRODUCT_ID, active: true,
+    expiresAt: new Date(subscriptionExpiry).toISOString(),
+  })
   const renewed = await purchase(subscriberToken, { store: 'apple', transactionId: '2000000555' })
   assert.equal(renewed.status, 200)
   assert.equal(store.members.get(subscriberId)?.expiresAt, new Date(subscriptionExpiry).toISOString())

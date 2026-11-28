@@ -11,7 +11,7 @@ import {
   getLessonContent,
   updateCloudLesson,
 } from './progressApi'
-import { createAdminApi, startCheckout, type AccessNotice } from './billingApi'
+import { createAdminApi, createRefundApi, startCheckout, type AccessNotice } from './billingApi'
 import { channelPolicy, type StoreChannel } from './storeChannel'
 import { useStoreBilling } from './useStoreBilling'
 const STORAGE_KEY = 'ai-for-everyone.progress.v1'
@@ -84,6 +84,8 @@ export default function App({ course, authUser, channel, notice, dismissNotice, 
   const storeBilling = useStoreBilling({ channel, access: course.access, getAccessToken, refreshAccess })
   const isAdmin = course.access.isAdmin
   const adminApi = useMemo(() => isAdmin ? createAdminApi(getAccessToken) : undefined, [isAdmin, getAccessToken])
+  const refundApi = useMemo(() => channelPolicy(channel).billing === 'web' ? createRefundApi(getAccessToken) : undefined,
+    [channel, getAccessToken])
   const [completed, setCompleted] = useState<Set<string>>(() => new Set())
   const [progressOwnerId, setProgressOwnerId] = useState<string | null>(null)
   const [cloudStatus, setCloudStatus] = useState<'local' | 'loading' | 'saving' | 'saved' | 'error'>('local')
@@ -410,6 +412,7 @@ export default function App({ course, authUser, channel, notice, dismissNotice, 
           ? { start: (provider, id) => void beginCheckout(provider, id), busy: checkoutBusy, error: checkoutError }
           : undefined,
         storeBilling: storeBilling.controls,
+        refundApi,
         notice: notice ?? storeBilling.notice,
         dismissNotice: () => {
           dismissNotice()

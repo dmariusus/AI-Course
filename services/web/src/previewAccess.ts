@@ -45,6 +45,7 @@ function sampleMember(accountId: string, note: string, source: MembershipSource,
     updatedBy: source === 'admin' ? previewAccountId : source,
     stripeCustomerId: source === 'stripe' ? 'cus_preview' : null,
     stripeSubscriptionId: null,
+    stripeCheckoutSessionId: source === 'stripe' ? 'cs_preview' : null,
     coinbaseCheckoutId: source === 'coinbase' ? '68f7a946db0529ea9b6d3a12' : null,
     storePurchase: previewStorePurchase(source, source === 'apple' ? '2000000874512345' : 'preview-play-purchase-token'),
   }
@@ -61,7 +62,7 @@ export function createPreviewAccessStore(plan: 'free' | 'paid' | null, knownTrac
   ]
   if (plan === 'paid') members.unshift(sampleMember(previewAccountId, 'Preview member', 'admin', 'active', null))
   let state: PreviewAccessState = {
-    settings: { ...defaultPricingSettings, freeTrackIds: [...defaultPricingSettings.freeTrackIds], accessMode: plan ? 'paid' : 'open', updatedAt: null },
+    settings: { ...defaultPricingSettings, freeTrackIds: [...defaultPricingSettings.freeTrackIds], accessMode: 'paid', updatedAt: null },
     members,
   }
   const listeners = new Set<() => void>()
@@ -84,6 +85,7 @@ export function createPreviewAccessStore(plan: 'free' | 'paid' | null, knownTrac
       updatedBy: source === 'admin' ? previewAccountId : source,
       stripeCustomerId: source === 'stripe' ? 'cus_preview' : existing?.stripeCustomerId ?? null,
       stripeSubscriptionId: null,
+      stripeCheckoutSessionId: source === 'stripe' ? 'cs_preview' : null,
       coinbaseCheckoutId: source === 'coinbase' ? 'preview-crypto-checkout' : null,
       storePurchase: previewStorePurchase(source, source === 'apple' ? '2000000874599999' : 'preview-play-purchase-token'),
     }

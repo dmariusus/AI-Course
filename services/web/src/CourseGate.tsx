@@ -140,7 +140,7 @@ export function CourseGate() {
         : <p role="status">Sign-in is unavailable. Please contact the course administrator.</p>}
       {configured && error && <p role="alert">{error}</p>}
       {localPreviewAvailable && <p>
-        <a href="/preview.html?course=full">Preview the full course locally</a> · <a href="/preview.html?course=full&plan=free">as a free learner</a> · <a href="/preview.html?course=full&plan=free&admin=1">as an admin</a> · <a href="/preview.html">Sample lessons</a>
+        <a href="/preview.html?course=full&plan=paid">Preview as a paid member</a> · <a href="/preview.html?course=full&plan=free">as a free learner</a> · <a href="/preview.html?course=full&plan=free&admin=1">as an admin</a> · <a href="/preview.html">Sample lessons</a>
       </p>}
     </AccessScreen>
   )

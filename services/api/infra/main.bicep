@@ -90,8 +90,11 @@ param googlePlayServiceAccountJson string = ''
 @description('Optional bundle ID of the App Store build. Leave empty to turn off Apple in-app purchase verification.')
 param appleBundleId string = ''
 
-@description('Optional App Store Connect product ID (non-consumable or auto-renewable subscription) that unlocks the full course.')
+@description('Optional App Store Connect product ID that unlocks the full course.')
 param appleProductId string = ''
+
+@description('Set to one-time only when the configured App Store product is non-consumable. Existing subscriptions can still be checked.')
+param appleProductType string = ''
 
 @description('Optional App Store Connect issuer ID for the In-App Purchase key.')
 param appleIssuerId string = ''
@@ -300,6 +303,10 @@ resource functionApp 'Microsoft.Web/sites@2024-04-01' = {
         {
           name: 'APPLE_PRODUCT_ID'
           value: appleProductId
+        }
+        {
+          name: 'APPLE_PRODUCT_TYPE'
+          value: appleProductType
         }
         {
           name: 'APPLE_ISSUER_ID'

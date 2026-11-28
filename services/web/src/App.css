@@ -2832,6 +2832,55 @@
   gap: 6px;
 }
 
+.payment-refunds {
+  margin: 28px auto;
+  padding: 18px 22px;
+  border: 1px solid #ced6e3;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.payment-refunds h2 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.payment-refunds p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+
+.payment-refunds ul {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payment-refunds li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 10px;
+  border-top: 1px solid #e4e9f0;
+}
+
+.payment-refunds li > span,
+.payment-refund-status {
+  display: block;
+}
+
+.payment-refunds li small {
+  color: var(--muted);
+}
+
+.payment-refund-status {
+  margin-top: 4px;
+}
+
 .preview-links {
   display: inline-flex;
   flex-wrap: wrap;

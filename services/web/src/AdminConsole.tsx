@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Button } from '@fluentui/react-components'
 import { ArrowSyncRegular, DismissRegular } from '@fluentui/react-icons'
 import {
-  billingIntervals,
   formatPrice,
   isAccountId,
   isMembershipActive,
@@ -11,7 +10,6 @@ import {
   supportedCurrencies,
   toMajorUnits,
   toUnitAmount,
-  type AccessMode,
   type BillingInterval,
   type AppStore,
   type CheckoutProvider,
@@ -31,9 +29,9 @@ type Draft = Omit<PricingSettings, 'unitAmount'> & { price: string }
 type Feedback = { ok: boolean; text: string } | null
 
 const intervalLabels: Record<BillingInterval, string> = {
-  'one-time': 'One-time payment (lifetime access)',
-  month: 'Monthly subscription',
-  year: 'Yearly subscription',
+  'one-time': 'One-time payment',
+  month: 'Monthly subscription (existing only)',
+  year: 'Yearly subscription (existing only)',
 }
 
 const providerNames: Record<CheckoutProvider, string> = {
@@ -80,6 +78,9 @@ function toDraft(settings: PricingSettings): Draft {
 }
 
 function parseDraft(draft: Draft, knownTrackIds: ReadonlySet<string>): ParseResult<PricingSettings> {
+  if (draft.interval !== 'one-time') {
+    return { ok: false, error: 'Select one-time payment for new purchases.' }
+  }
   const digits = supportedCurrencies[draft.currency].digits
   const text = draft.price.trim().replace(',', '.')
   const pattern = digits === 0 ? /^\d+$/ : new RegExp(`^\\d+(\\.\\d{1,${digits}})?$`)
@@ -269,8 +270,8 @@ export function AdminConsole({ api, access, course, onClose, onAccessChanged }: 
       <dl className="admin-summary" aria-label="Current access settings">
         <div>
           <dt>Access</dt>
-          <dd>{saved ? saved.accessMode === 'paid' ? 'Paid plan active' : 'Open to everyone' : '…'}</dd>
-          <small>{saved ? saved.accessMode === 'paid' ? 'Free paths plus paid full course' : 'Every signed-in learner reads every lesson' : 'Loading'}</small>
+          <dd>{saved ? 'Paid access active' : '…'}</dd>
+          <small>{saved ? 'New learners start on free paths; admins and paid members have full access' : 'Loading'}</small>
         </div>
         <div>
           <dt>Price</dt>
@@ -283,7 +284,7 @@ export function AdminConsole({ api, access, course, onClose, onAccessChanged }: 
           <small>{members ? `${members.length} total records` : 'Loading'}</small>
         </div>
         <div>
-          <dt>Online checkout</dt>
+          <dt>Payment integrations</dt>
           <dd>{view ? view.checkoutProviders.length > 0 ? 'Connected' : 'Not configured' : '…'}</dd>
           <small>{view ? view.checkoutProviders.length > 0 ? view.checkoutProviders.map(provider => providerNames[provider]).join(' + ') : 'Manual grants only' : 'Loading'}</small>
           {view && view.appStores.length > 0 && <small>In-app: {view.appStores.map(store => appStoreNames[store]).join(' + ')}</small>}
@@ -304,19 +305,8 @@ export function AdminConsole({ api, access, course, onClose, onAccessChanged }: 
           {!draft ? <p role="status">{loadError ? 'Pricing is unavailable.' : 'Loading pricing…'}</p> : (
             <>
               <fieldset className="access-mode-options">
-                <legend>Who can read the full course?</legend>
-                {(['open', 'paid'] as AccessMode[]).map(mode => (
-                  <label key={mode} className={draft.accessMode === mode ? 'selected' : ''}>
-                    <input type="radio" name="access-mode" value={mode} checked={draft.accessMode === mode}
-                      onChange={() => updateDraft({ accessMode: mode })} />
-                    <span>
-                      <strong>{mode === 'open' ? 'Open course' : 'Paid course'}</strong>
-                      <small>{mode === 'open'
-                        ? 'Every signed-in learner can read every lesson. No paywall.'
-                        : 'Free paths stay open. Everything else needs full access.'}</small>
-                    </span>
-                  </label>
-                ))}
+                <legend>Access rules</legend>
+                <p>Every new learner starts with the free paths. Full access requires a confirmed purchase or an administrator grant. Course administrators always have full access.</p>
               </fieldset>
 
               <label className="admin-field">
@@ -340,7 +330,8 @@ export function AdminConsole({ api, access, course, onClose, onAccessChanged }: 
                 <label className="admin-field">
                   <span>Billing</span>
                   <select value={draft.interval} onChange={event => updateDraft({ interval: event.target.value as BillingInterval })}>
-                    {billingIntervals.map(interval => <option key={interval} value={interval}>{intervalLabels[interval]}</option>)}
+                    {draft.interval !== 'one-time' && <option value={draft.interval} disabled>{intervalLabels[draft.interval]}</option>}
+                    <option value="one-time">{intervalLabels['one-time']}</option>
                   </select>
                 </label>
               </div>
@@ -363,7 +354,6 @@ export function AdminConsole({ api, access, course, onClose, onAccessChanged }: 
                 {parsed?.ok
                   ? <strong>{formatPrice(parsed.value.unitAmount, parsed.value.currency, parsed.value.interval)}</strong>
                   : <strong role="alert">{parsed?.error}</strong>}
-                {parsed?.ok && parsed.value.accessMode === 'open' && <small>The price is saved but not charged while the course is open.</small>}
               </div>
 
               <div className="admin-form-footer">
@@ -375,12 +365,11 @@ export function AdminConsole({ api, access, course, onClose, onAccessChanged }: 
                   {saveFeedback?.text ?? (saved?.updatedAt ? `Last saved ${formatDate(saved.updatedAt)}` : 'Using the default settings')}
                 </span>
               </div>
-              {view && view.checkoutProviders.length === 0 && (
+              {view && !view.checkoutProviders.includes('stripe') && (
                 <p className="admin-hint">
-                  Online checkout is off. Learners on the free plan are asked to send you their account ID. To accept card payments,
+                  Card checkout is off. Learners on the free plan are asked to send you their account ID. To accept card payments,
                   add <code>STRIPE_SECRET_KEY</code>, <code>STRIPE_WEBHOOK_SECRET</code>, and <code>WEB_ORIGIN</code> to the API settings.
-                  To accept crypto (USDC) through Coinbase Business, add <code>COINBASE_API_KEY_ID</code>, <code>COINBASE_API_KEY_SECRET</code>,
-                  {' '}<code>COINBASE_WEBHOOK_SECRET</code>, and <code>WEB_ORIGIN</code>. Either one works on its own.
+                  {' '}Crypto checkout is hidden; existing Coinbase payments and refunds remain supported.
                 </p>
               )}
             </>

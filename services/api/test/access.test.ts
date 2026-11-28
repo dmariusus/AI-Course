@@ -4,17 +4,24 @@ import test from 'node:test'
 import { decodeProtectedHeader, jwtVerify } from 'jose'
 import { createAccessHandlers } from '../src/accessHandlers.js'
 import { createCoinbaseToken } from '../src/billing/coinbase.js'
+import { defaultPricingSettings, minimumAccessUntil, purchaseTerms } from '../src/billing/pricing.js'
 import { course } from '../src/course/course.js'
 import type { CourseWithAccess } from '../src/course/access.js'
-import { accountIdFor, call, createMemoryAccessStore, setEnv, signCoinbasePayload, signStripePayload, useTestAuth } from './helpers.js'
+import { accountIdFor, call, createMemoryAccessStore, createMemoryPaymentLedger, setEnv, signCoinbasePayload, signStripePayload, useTestAuth } from './helpers.js'
 
 const freeLessonIds = new Set(course.learningTracks.find(track => track.id === 'foundations')!.lessonIds)
 const lockedLesson = course.lessons.find(lesson => !freeLessonIds.has(lesson.id))!
 
 function paidSetup(settings = {}) {
   const store = createMemoryAccessStore({ accessMode: 'paid', ...settings })
-  return { store, handlers: createAccessHandlers(store) }
+  const paymentLedger = createMemoryPaymentLedger()
+  return { store, paymentLedger, handlers: createAccessHandlers(store, { paymentLedger: async () => paymentLedger }) }
 }
+
+test('six-month minimum uses calendar months and clamps month ends', () => {
+  assert.equal(minimumAccessUntil(Date.parse('2026-08-31T12:34:56.000Z')), '2027-02-28T12:34:56.000Z')
+  assert.equal(minimumAccessUntil(Date.parse('2027-08-31T12:34:56.000Z')), '2028-02-29T12:34:56.000Z')
+})
 
 async function readCourse(handlers: ReturnType<typeof createAccessHandlers>, token: string) {
   const response = await call(handlers.getCourse, { path: 'course', token })
@@ -28,6 +35,7 @@ test('free learners get outlines only and cannot fetch locked lesson content', a
   const learnerToken = await token('free-learner')
   const body = await readCourse(handlers, learnerToken)
 
+  assert.equal(defaultPricingSettings.accessMode, 'paid')
   assert.equal(body.access.plan, 'free')
   assert.equal(body.access.accountId, accountIdFor('free-learner'))
   assert.deepEqual(body.access.pricing.checkoutProviders, [])
@@ -61,7 +69,7 @@ test('free learners get outlines only and cannot fetch locked lesson content', a
   assert.deepEqual(lockedResponse.jsonBody, { error: 'This lesson requires full course access.' })
 })
 
-test('members, administrators, and open mode receive every lesson; expiry and revocation relock', async t => {
+test('paid members and administrators receive full access while new learners stay free', async t => {
   const { token } = await useTestAuth(t)
   const { store, handlers } = paidSetup()
   const adminToken = await token('course-admin', { roles: ['Course.Admin'] })
@@ -108,7 +116,12 @@ test('members, administrators, and open mode receive every lesson; expiry and re
   assert.equal((await readCourse(handlers, await token('bootstrap-admin'))).access.isAdmin, true)
 
   store.settings = { ...store.settings, accessMode: 'open' }
-  assert.equal((await readCourse(handlers, await token('free-learner'))).access.plan, 'open')
+  const stillFree = await readCourse(handlers, await token('free-learner'))
+  assert.equal(stillFree.access.plan, 'free')
+  assert.ok(stillFree.access.lockedLessonIds.includes(lockedLesson.id))
+  const adminWithOpenLegacySetting = await readCourse(handlers, adminToken)
+  assert.equal(adminWithOpenLegacySetting.access.plan, 'paid')
+  assert.deepEqual(adminWithOpenLegacySetting.access.lockedLessonIds, [])
 })
 
 test('only administrators can view or change pricing and members', async t => {
@@ -137,7 +150,7 @@ test('administrators set a validated price that learners see', async t => {
   const { store, handlers } = paidSetup()
   const adminToken = await token('course-admin', { roles: ['Course.Admin'] })
   const valid = {
-    productName: '  Team plan  ', unitAmount: 1900, currency: 'eur', interval: 'month',
+    productName: '  Team plan  ', unitAmount: 1900, currency: 'eur', interval: 'one-time',
     accessMode: 'paid', freeTrackIds: ['foundations', 'prompting'],
   }
   const invalid = [
@@ -145,6 +158,8 @@ test('administrators set a validated price that learners see', async t => {
     { ...valid, unitAmount: 19.5 },
     { ...valid, currency: 'xyz' },
     { ...valid, interval: 'week' },
+    { ...valid, interval: 'month' },
+    { ...valid, interval: 'year' },
     { ...valid, accessMode: 'closed' },
     { ...valid, productName: ' ' },
     { ...valid, freeTrackIds: ['not-a-track'] },
@@ -160,9 +175,14 @@ test('administrators set a validated price that learners see', async t => {
   assert.equal(saved.status, 200)
   const view = await call(handlers.getPricing, { path: 'manage/pricing', token: adminToken })
   assert.deepEqual((view.jsonBody as { settings: unknown }).settings, { ...valid, productName: 'Team plan', updatedAt: store.settings.updatedAt })
+  const legacyOpenSave = await call(handlers.updatePricing, {
+    path: 'manage/pricing', method: 'PUT', token: adminToken, body: { ...valid, accessMode: 'open' },
+  })
+  assert.equal(legacyOpenSave.status, 200)
+  assert.equal((legacyOpenSave.jsonBody as { settings: { accessMode: string } }).settings.accessMode, 'paid')
 
   const learner = await readCourse(handlers, await token('learner'))
-  assert.deepEqual(learner.access.pricing, { productName: 'Team plan', unitAmount: 1900, currency: 'eur', interval: 'month', checkoutProviders: [], storeProductIds: {} })
+  assert.deepEqual(learner.access.pricing, { productName: 'Team plan', unitAmount: 1900, currency: 'eur', interval: 'one-time', checkoutProviders: [], storeProductIds: {} })
   const promptingLesson = course.learningTracks.find(track => track.id === 'prompting')!.lessonIds[0]
   assert.ok(!learner.access.lockedLessonIds.includes(promptingLesson))
 
@@ -184,7 +204,7 @@ test('checkout creates a Stripe session for the configured price and only when i
     stripeRequest = { url, init }
     return Response.json({ id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' })
   })
-  const { store, handlers } = paidSetup({ unitAmount: 1500, currency: 'gbp', interval: 'month', productName: 'Monthly access' })
+  const { store, handlers } = paidSetup({ unitAmount: 1500, currency: 'gbp', interval: 'one-time', productName: 'Course access' })
   const learnerToken = await token('learner')
   const checkout = (body?: unknown) => call(handlers.startCheckout, { path: 'billing/checkout', method: 'POST', token: learnerToken, body })
 
@@ -200,15 +220,18 @@ test('checkout creates a Stripe session for the configured price and only when i
   assert.deepEqual(response.jsonBody, { url: 'https://checkout.stripe.com/c/pay/cs_test_1' })
   assert.equal(new Headers(stripeRequest?.init?.headers).get('authorization'), 'Bearer sk_test_example')
   const form = new URLSearchParams(String(stripeRequest?.init?.body))
-  assert.equal(form.get('mode'), 'subscription')
+  assert.equal(form.get('mode'), 'payment')
   assert.equal(form.get('client_reference_id'), accountIdFor('learner'))
-  assert.equal(form.get('subscription_data[metadata][accountId]'), accountIdFor('learner'))
+  assert.equal(form.get('payment_intent_data[metadata][accountId]'), accountIdFor('learner'))
   assert.equal(form.get('line_items[0][price_data][currency]'), 'gbp')
   assert.equal(form.get('line_items[0][price_data][unit_amount]'), '1500')
-  assert.equal(form.get('line_items[0][price_data][recurring][interval]'), 'month')
-  assert.equal(form.get('line_items[0][price_data][product_data][name]'), 'Monthly access')
+  assert.equal(form.get('line_items[0][price_data][recurring][interval]'), null)
+  assert.equal(form.get('line_items[0][price_data][product_data][name]'), 'Course access')
   assert.equal(form.get('success_url'), `https://course.example/?checkout=success#lesson/${lockedLesson.id}`)
 
+  store.settings = { ...store.settings, interval: 'month' }
+  assert.equal((await checkout()).status, 409, 'legacy recurring pricing cannot create new checkouts')
+  store.settings = { ...store.settings, interval: 'one-time' }
   await store.grantMembership(accountIdFor('learner'), { note: '', expiresAt: null }, 'admin')
   assert.equal((await checkout()).status, 409)
   store.settings = { ...store.settings, accessMode: 'open' }
@@ -219,7 +242,7 @@ test('Stripe webhooks grant or end access only with a valid signature', async t 
   await useTestAuth(t)
   const secret = 'whsec_example'
   setEnv(t, { STRIPE_WEBHOOK_SECRET: secret })
-  const { store, handlers } = paidSetup()
+  const { store, paymentLedger, handlers } = paidSetup()
   const accountId = accountIdFor('buyer')
   const send = (event: unknown, signature?: (payload: string) => string) => {
     const payload = JSON.stringify(event)
@@ -230,8 +253,13 @@ test('Stripe webhooks grant or end access only with a valid signature', async t 
   }
   const completed = {
     type: 'checkout.session.completed',
-    data: { object: { id: 'cs_1', payment_status: 'paid', client_reference_id: accountId, customer: 'cus_1', subscription: 'sub_1' } },
+    created: Math.floor(Date.now() / 1000),
+    data: { object: {
+      id: 'cs_1', mode: 'payment', payment_status: 'paid', client_reference_id: accountId, customer: 'cus_1', subscription: 'sub_1',
+      metadata: { accessPolicy: 'six-month-v1' },
+    } },
   }
+  await paymentLedger.createCheckout(accountId, 'stripe', 'cs_1')
 
   assert.equal((await send(completed, payload => signStripePayload(payload, 'whsec_wrong'))).status, 400)
   assert.equal((await send(completed, payload => signStripePayload(payload, secret, Math.floor(Date.now() / 1000) - 600))).status, 400)
@@ -250,8 +278,118 @@ test('Stripe webhooks grant or end access only with a valid signature', async t 
   assert.equal(store.members.get(accountId)?.status, 'active')
   await send(subscription('customer.subscription.deleted', 'canceled'))
   assert.equal(store.members.get(accountId)?.status, 'inactive')
+  await send(completed)
+  assert.equal(store.members.get(accountId)?.status, 'inactive', 'duplicate checkout must not undo cancellation')
   await send(subscription('customer.subscription.updated', 'active'))
   assert.equal(store.members.get(accountId)?.status, 'active')
+  await store.revokeMembership(accountId, 'admin')
+  await send(completed)
+  assert.equal(store.members.get(accountId)?.status, 'revoked', 'duplicate checkout must not undo revocation')
+})
+
+test('authenticated Stripe refund flow persists pending state, retries safely, and withdraws refunded access', async t => {
+  let refundStatus = 'pending'
+  const refundKeys: string[] = []
+  const stripeCheckout = 'cs_test_refund'
+  const { token } = await useTestAuth(t, (url, init) => {
+    const parsed = new URL(url)
+    if (parsed.host !== 'api.stripe.com') return undefined
+    if (parsed.pathname === '/v1/checkout/sessions' && init?.method === 'POST') {
+      return Response.json({ id: stripeCheckout, url: 'https://checkout.stripe.com/c/pay' })
+    }
+    if (parsed.pathname === `/v1/checkout/sessions/${stripeCheckout}`) {
+      return Response.json({ id: stripeCheckout, mode: 'payment', payment_status: 'paid', payment_intent: 'pi_refund', customer: 'cus_refund' })
+    }
+    if (parsed.pathname === '/v1/payment_intents/pi_refund') {
+      return Response.json({ id: 'pi_refund', status: 'succeeded', latest_charge: 'ch_refund' })
+    }
+    if (parsed.pathname === '/v1/charges/ch_refund') {
+      return Response.json({
+        id: 'ch_refund', payment_intent: 'pi_refund', status: 'succeeded', paid: true, captured: true,
+        amount_captured: 4900, amount_refunded: 0, currency: 'usd', created: Math.floor(Date.now() / 1000),
+      })
+    }
+    if (parsed.pathname === '/v1/refunds' && init?.method === 'POST') {
+      refundKeys.push(new Headers(init.headers).get('idempotency-key') ?? '')
+      return Response.json({ id: 're_refund', charge: 'ch_refund', amount: 4900, status: refundStatus })
+    }
+    throw new Error(`Unexpected Stripe request ${parsed.pathname}`)
+  })
+  setEnv(t, {
+    STRIPE_SECRET_KEY: 'sk_test_refund', STRIPE_WEBHOOK_SECRET: 'whsec_refund', WEB_ORIGIN: 'https://course.example',
+  })
+  const { store, handlers } = paidSetup()
+  const buyerToken = await token('refund-buyer')
+  const otherToken = await token('other-buyer')
+  const checkout = await call(handlers.startCheckout, {
+    path: 'billing/checkout', method: 'POST', token: buyerToken, body: { provider: 'stripe' },
+  })
+  assert.equal(checkout.status, 200)
+
+  const paidEvent = {
+    type: 'checkout.session.completed',
+    created: Math.floor(Date.now() / 1000),
+    data: { object: {
+      id: stripeCheckout, mode: 'payment', payment_status: 'paid',
+      client_reference_id: accountIdFor('refund-buyer'), customer: 'cus_refund', payment_intent: 'pi_refund',
+      metadata: { accessPolicy: 'six-month-v1' },
+    } },
+  }
+  const webhookBody = JSON.stringify(paidEvent)
+  assert.equal((await call(handlers.stripeWebhook, {
+    path: 'billing/webhook', method: 'POST', body: webhookBody,
+    headers: { 'stripe-signature': signStripePayload(webhookBody, 'whsec_refund') },
+  })).status, 200)
+  const stripeEvent = (event: unknown) => {
+    const body = JSON.stringify(event)
+    return call(handlers.stripeWebhook, {
+      path: 'billing/webhook', method: 'POST', body,
+      headers: { 'stripe-signature': signStripePayload(body, 'whsec_refund') },
+    })
+  }
+  assert.equal((await stripeEvent({
+    type: 'charge.dispute.created', data: { object: { payment_intent: 'pi_refund' } },
+  })).status, 200)
+  assert.equal(store.members.get(accountIdFor('refund-buyer'))?.status, 'inactive')
+  assert.equal((await call(handlers.requestRefund, {
+    path: 'billing/refunds', method: 'POST', token: buyerToken,
+    body: { provider: 'stripe', checkoutId: stripeCheckout },
+  })).status, 409)
+  assert.equal((await stripeEvent({
+    type: 'charge.dispute.closed', data: { object: { payment_intent: 'pi_refund', status: 'won' } },
+  })).status, 200)
+  assert.equal(store.members.get(accountIdFor('refund-buyer'))?.status, 'active')
+
+  assert.equal((await call(handlers.listRefunds, { path: 'billing/refunds' })).status, 401)
+  const foreignList = await call(handlers.listRefunds, { path: 'billing/refunds', token: otherToken })
+  assert.deepEqual(foreignList.jsonBody, { payments: [] })
+  const foreignRequest = await call(handlers.requestRefund, {
+    path: 'billing/refunds', method: 'POST', token: otherToken, body: { provider: 'stripe', checkoutId: stripeCheckout },
+  })
+  assert.equal(foreignRequest.status, 404)
+  assert.equal(refundKeys.length, 0)
+
+  const list = await call(handlers.listRefunds, { path: 'billing/refunds', token: buyerToken })
+  assert.equal((list.jsonBody as { payments: Array<{ eligible: boolean }> }).payments[0].eligible, true)
+  const refund = (status: string) => call(handlers.requestRefund, {
+    path: 'billing/refunds', method: 'POST', token: buyerToken, body: { provider: 'stripe', checkoutId: stripeCheckout },
+  })
+  const pending = await refund('pending')
+  assert.equal(pending.status, 202)
+  assert.equal(store.members.get(accountIdFor('refund-buyer'))?.status, 'active')
+  refundStatus = 'succeeded'
+  const succeeded = await refund('succeeded')
+  assert.equal(succeeded.status, 200)
+  assert.deepEqual(succeeded.jsonBody, { status: 'succeeded' })
+  assert.equal(store.members.get(accountIdFor('refund-buyer'))?.status, 'inactive')
+  assert.equal(refundKeys.length, 2)
+  assert.ok(refundKeys[0])
+  assert.equal(refundKeys[1], refundKeys[0], 'retries use the durable idempotency key')
+  assert.equal((await stripeEvent({
+    type: 'charge.refunded', data: { object: { refunded: true, payment_intent: 'pi_refund' } },
+  })).status, 200)
+  const finalList = await call(handlers.listRefunds, { path: 'billing/refunds', token: buyerToken })
+  assert.equal((finalList.jsonBody as { payments: Array<{ status: string }> }).payments[0].status, 'succeeded')
 })
 
 const coinbaseKeyId = 'organizations/org-1/apiKeys/key-1'
@@ -288,7 +426,7 @@ test('Coinbase checkout works without Stripe and charges the configured price in
     coinbaseRequest = init
     return Response.json({ id: '68f7a946db0529ea9b6d3a12', url: 'https://payments.coinbase.com/payment-links/pl_01', status: 'ACTIVE' }, { status: 201 })
   })
-  const { handlers } = paidSetup({ unitAmount: 1500, currency: 'gbp', interval: 'month', productName: 'Monthly access' })
+  const { handlers } = paidSetup({ unitAmount: 1500, currency: 'gbp', interval: 'one-time', productName: 'Course access' })
   const learnerToken = await token('learner')
   const checkout = (body?: unknown) => call(handlers.startCheckout, { path: 'billing/checkout', method: 'POST', token: learnerToken, body })
   setEnv(t, {
@@ -312,8 +450,8 @@ test('Coinbase checkout works without Stripe and charges the configured price in
   assert.deepEqual(JSON.parse(String(coinbaseRequest?.body)), {
     amount: '15.00',
     currency: 'GBP',
-    description: 'Monthly access — 1 month of access',
-    metadata: { accountId: accountIdFor('learner'), interval: 'month' },
+    description: `Course access — ${purchaseTerms}`,
+    metadata: { accountId: accountIdFor('learner'), interval: 'one-time', accessPolicy: 'six-month-v1' },
     successRedirectUrl: `https://course.example/?checkout=success#lesson/${lockedLesson.id}`,
     failRedirectUrl: `https://course.example/?checkout=cancelled#lesson/${lockedLesson.id}`,
   })
@@ -325,6 +463,39 @@ test('Coinbase checkout works without Stripe and charges the configured price in
   const local = JSON.parse(String(coinbaseRequest?.body)) as Record<string, unknown>
   assert.equal(local.successRedirectUrl, undefined)
   assert.equal(local.failRedirectUrl, undefined)
+})
+
+test('both checkout providers report upstream failures without granting access', async t => {
+  let result: unknown = {}
+  const { token } = await useTestAuth(t, () => {
+    if (result instanceof Error) throw result
+    return result instanceof Response ? result : Response.json(result)
+  })
+  setEnv(t, {
+    STRIPE_SECRET_KEY: 'sk_test_example', STRIPE_WEBHOOK_SECRET: 'whsec_example',
+    COINBASE_API_KEY_ID: coinbaseKeyId, COINBASE_API_KEY_SECRET: coinbaseEcSecret,
+    COINBASE_WEBHOOK_SECRET: 'coinbase-secret', WEB_ORIGIN: 'https://course.example',
+  })
+  const { store, handlers } = paidSetup()
+  const learnerToken = await token('buyer')
+  for (const provider of ['stripe', 'coinbase']) {
+    for (const failure of [
+      new Response('', { status: 429 }),
+      new Error('Provider connection failed'),
+      { id: 'checkout', url: 'http://insecure.example/pay' },
+      {},
+    ]) {
+      result = failure
+      const response = await call(handlers.startCheckout, {
+        path: 'billing/checkout', method: 'POST', token: learnerToken, body: { provider },
+      })
+      assert.equal(response.status, 502, provider)
+      assert.deepEqual(response.jsonBody, {
+        error: 'Secure checkout could not be opened. Try again in a moment or choose another payment option.',
+      })
+      assert.equal(store.members.size, 0)
+    }
+  }
 })
 
 test('Coinbase webhooks grant one paid period and end it on refund, only with a valid signature', async t => {
@@ -381,4 +552,76 @@ test('Coinbase webhooks grant one paid period and end it on refund, only with a 
   assert.equal(store.members.get(accountId)?.status, 'inactive')
   await send(paid)
   assert.equal(store.members.get(accountId)?.status, 'inactive', 'a redelivered payment must not undo the refund')
+})
+
+test('authenticated Coinbase refund flow accepts only its owner and records provider completion', async t => {
+  const checkoutId = '68f7a946db0529ea9b6d3a12'
+  let refundStatus = 'PENDING'
+  const refundKeys: string[] = []
+  const { token } = await useTestAuth(t, (url, init) => {
+    const parsed = new URL(url)
+    if (parsed.host !== 'business.coinbase.com') return undefined
+    if (parsed.pathname === '/api/v1/checkouts' && init?.method === 'POST') {
+      return Response.json({ id: checkoutId, url: 'https://payments.coinbase.com/payment-links/pl_refund' }, { status: 201 })
+    }
+    if (parsed.pathname === `/api/v1/checkouts/${checkoutId}`) {
+      return Response.json({
+        id: checkoutId, status: 'COMPLETED', metadata: { accountId: accountIdFor('crypto-refund-buyer') },
+        amount: '49.00', currency: 'USD', settlement: { totalAmount: '49.00', currency: 'USDC' },
+      })
+    }
+    if (parsed.pathname === `/api/v1/checkouts/${checkoutId}/refund` && init?.method === 'POST') {
+      refundKeys.push(new Headers(init.headers).get('x-idempotency-key') ?? '')
+      return Response.json({ checkout: { id: checkoutId }, refund: {
+        id: '68f7a946db0529ea9b6d3a13', checkoutId, amount: '49.00', currency: 'USDC', status: refundStatus,
+      } })
+    }
+    throw new Error(`Unexpected Coinbase request ${parsed.pathname}`)
+  })
+  setEnv(t, {
+    COINBASE_API_KEY_ID: coinbaseKeyId,
+    COINBASE_API_KEY_SECRET: coinbaseEcSecret,
+    COINBASE_WEBHOOK_SECRET: 'coinbase-refund-secret',
+    WEB_ORIGIN: 'https://course.example',
+  })
+  const { store, handlers } = paidSetup()
+  const buyerToken = await token('crypto-refund-buyer')
+  const otherToken = await token('other-crypto-buyer')
+  assert.equal((await call(handlers.startCheckout, {
+    path: 'billing/checkout', method: 'POST', token: buyerToken, body: { provider: 'coinbase' },
+  })).status, 200)
+
+  const signedHeaders = { 'content-type': 'application/json', 'x-hook0-id': 'refund-payment-event' }
+  const paid = {
+    id: checkoutId, eventType: 'checkout.payment.success', status: 'COMPLETED',
+    metadata: { accountId: accountIdFor('crypto-refund-buyer'), interval: 'one-time', accessPolicy: 'six-month-v1' },
+    updatedAt: new Date().toISOString(),
+  }
+  const paidBody = JSON.stringify(paid)
+  assert.equal((await call(handlers.coinbaseWebhook, {
+    path: 'billing/coinbase-webhook', method: 'POST', body: paidBody,
+    headers: {
+      ...signedHeaders,
+      'x-webhook-signature': signCoinbasePayload(paidBody, 'coinbase-refund-secret', signedHeaders),
+    },
+  })).status, 200)
+
+  const foreign = await call(handlers.requestRefund, {
+    path: 'billing/refunds', method: 'POST', token: otherToken,
+    body: { provider: 'coinbase', checkoutId },
+  })
+  assert.equal(foreign.status, 404)
+  assert.equal(refundKeys.length, 0)
+  const request = () => call(handlers.requestRefund, {
+    path: 'billing/refunds', method: 'POST', token: buyerToken,
+    body: { provider: 'coinbase', checkoutId },
+  })
+  assert.equal((await request()).status, 202)
+  assert.equal(store.members.get(accountIdFor('crypto-refund-buyer'))?.status, 'active')
+  refundStatus = 'COMPLETED'
+  assert.equal((await request()).status, 200)
+  assert.equal(store.members.get(accountIdFor('crypto-refund-buyer'))?.status, 'inactive')
+  assert.equal(refundKeys.length, 2)
+  assert.ok(refundKeys[0])
+  assert.equal(refundKeys[1], refundKeys[0])
 })

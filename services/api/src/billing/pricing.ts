@@ -5,6 +5,18 @@ export type AccessMode = typeof accessModes[number]
 
 export const billingIntervals = ['one-time', 'month', 'year'] as const
 export type BillingInterval = typeof billingIntervals[number]
+export const minimumAccessPolicy = 'six-month-v1'
+export const purchaseTerms = 'Access is maintained for six months after payment, unless the payment is refunded or disputed. After that, access is not guaranteed and another payment may be needed. Request a refund within 24 hours of payment; after 24 hours, refunds are unavailable except as required by applicable law or payment-provider rules.'
+
+export function minimumAccessUntil(from: number): string {
+  const date = new Date(from)
+  const day = date.getUTCDate()
+  date.setUTCDate(1)
+  date.setUTCMonth(date.getUTCMonth() + 6)
+  const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate()
+  date.setUTCDate(Math.min(day, lastDay))
+  return date.toISOString()
+}
 
 // Minimum charge amounts follow Stripe's per-currency minimums, in the currency's smallest unit.
 export const supportedCurrencies = {
@@ -74,7 +86,7 @@ export const defaultPricingSettings: Readonly<PricingSettings> = Object.freeze({
   unitAmount: 4900,
   currency: 'usd',
   interval: 'one-time',
-  accessMode: 'open',
+  accessMode: 'paid',
   freeTrackIds: ['foundations'],
 })
 
@@ -114,6 +126,7 @@ export type Membership = {
   updatedBy: string
   stripeCustomerId: string | null
   stripeSubscriptionId: string | null
+  stripeCheckoutSessionId: string | null
   coinbaseCheckoutId: string | null
   storePurchase: StorePurchase | null
 }
@@ -175,7 +188,8 @@ export function parsePricingSettings(value: unknown, knownTrackIds?: ReadonlySet
       unitAmount,
       currency,
       interval: interval as BillingInterval,
-      accessMode: accessMode as AccessMode,
+      // Older stored records may say "open"; migrate them in memory to the required paywall.
+      accessMode: 'paid',
       freeTrackIds: [...new Set(freeTrackIds)],
     },
   }

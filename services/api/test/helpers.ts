@@ -4,6 +4,7 @@ import { HttpRequest, InvocationContext, type HttpResponseInit } from '@azure/fu
 import { exportJWK, generateKeyPair, SignJWT } from 'jose'
 import type { AccessStore } from '../src/billing/store.js'
 import { defaultPricingSettings, type Membership, type PricingSettings, type StoredPricingSettings } from '../src/billing/pricing.js'
+import { createPaymentLedger, type PaymentLedger, type PaymentLedgerTable } from '../src/billing/paymentLedger.js'
 
 export const issuer = 'https://test.example/tenant/v2.0'
 const keyPair = generateKeyPair('RS256')
@@ -121,6 +122,8 @@ export type MemoryAccessStore = AccessStore & {
 export function createMemoryAccessStore(settings: Partial<PricingSettings> = {}): MemoryAccessStore {
   const members = new Map<string, Membership>()
   const storeClaims = new Map<string, string>()
+  const stripeCheckouts = new Map<string, string>()
+  const stripeSessionIds = new Map<string, string>()
   const now = () => new Date().toISOString()
   const write = (accountId: string, fields: Partial<Membership>): Membership => {
     const existing = members.get(accountId)
@@ -135,6 +138,7 @@ export function createMemoryAccessStore(settings: Partial<PricingSettings> = {})
       updatedBy: '',
       stripeCustomerId: null,
       stripeSubscriptionId: null,
+      stripeCheckoutSessionId: null,
       coinbaseCheckoutId: null,
       storePurchase: null,
       ...existing,
@@ -167,6 +171,10 @@ export function createMemoryAccessStore(settings: Partial<PricingSettings> = {})
       return members.has(accountId) ? write(accountId, { status: 'revoked', updatedBy }) : null
     },
     async recordStripeCheckout(accountId, checkout) {
+      const existing = members.get(accountId)
+      if (existing && stripeCheckouts.get(accountId) === checkout.checkoutSessionId) return existing
+      stripeCheckouts.set(accountId, checkout.checkoutSessionId)
+      stripeSessionIds.set(accountId, checkout.checkoutSessionId)
       return write(accountId, {
         status: 'active',
         source: 'stripe',
@@ -174,7 +182,17 @@ export function createMemoryAccessStore(settings: Partial<PricingSettings> = {})
         updatedBy: 'stripe',
         stripeCustomerId: checkout.customerId,
         stripeSubscriptionId: checkout.subscriptionId,
+        stripeCheckoutSessionId: checkout.checkoutSessionId,
       })
+    },
+    async recordStripeRefund(accountId, checkoutSessionId) {
+      if (stripeSessionIds.get(accountId) !== checkoutSessionId) return null
+      return write(accountId, { status: 'inactive', updatedBy: 'stripe' })
+    },
+    async restoreStripeMembership(accountId, checkoutSessionId) {
+      const existing = members.get(accountId)
+      if (stripeSessionIds.get(accountId) !== checkoutSessionId || existing?.source !== 'stripe' || existing.status !== 'inactive') return null
+      return write(accountId, { status: 'active', updatedBy: 'stripe' })
     },
     async updateStripeSubscription(accountId, subscriptionId, active) {
       const existing = members.get(accountId)
@@ -183,7 +201,7 @@ export function createMemoryAccessStore(settings: Partial<PricingSettings> = {})
     },
     async recordCoinbasePayment(accountId, payment) {
       const existing = members.get(accountId)
-      if (existing && existing.source === 'coinbase' && existing.coinbaseCheckoutId === payment.checkoutId) return existing
+      if (existing && existing.coinbaseCheckoutId === payment.checkoutId) return existing
       return write(accountId, {
         status: 'active',
         source: 'coinbase',
@@ -217,4 +235,39 @@ export function createMemoryAccessStore(settings: Partial<PricingSettings> = {})
     },
   }
   return store
+}
+
+export function createMemoryPaymentLedger(now: () => number = Date.now): PaymentLedger {
+  const rows = new Map<string, Record<string, unknown>>()
+  let version = 0
+  const key = (partitionKey: string, rowKey: string) => `${partitionKey}:${rowKey}`
+  const table = {
+    async getEntity(partitionKey: string, rowKey: string) {
+      const row = rows.get(key(partitionKey, rowKey))
+      if (!row) throw { statusCode: 404 }
+      return { ...row }
+    },
+    async createEntity(entity: { partitionKey: string; rowKey: string }) {
+      const id = key(entity.partitionKey, entity.rowKey)
+      if (rows.has(id)) throw { statusCode: 409 }
+      rows.set(id, { ...entity, etag: String(++version) })
+    },
+    async updateEntity(entity: { partitionKey: string; rowKey: string }, _mode: string, options: { etag: string }) {
+      const id = key(entity.partitionKey, entity.rowKey)
+      const current = rows.get(id)
+      if (!current || current.etag !== options.etag) throw { statusCode: 412 }
+      rows.set(id, { ...entity, etag: String(++version) })
+    },
+    async *listEntities(options: { queryOptions?: { filter?: string } }) {
+      const filter = options.queryOptions?.filter ?? ''
+      const accountId = filter.match(/accountId eq '([0-9a-f]{64})'/)?.[1]
+      const provider = filter.match(/provider eq '([^']+)'/)?.[1]
+      const providerPaymentId = filter.match(/providerPaymentId eq '([^']+)'/)?.[1]
+      for (const row of rows.values()) {
+        if (row.partitionKey === 'payment-ledger' && (!accountId || row.accountId === accountId) &&
+            (!provider || row.provider === provider) && (!providerPaymentId || row.providerPaymentId === providerPaymentId)) yield { ...row }
+      }
+    },
+  } as unknown as PaymentLedgerTable
+  return createPaymentLedger(table, { now })
 }

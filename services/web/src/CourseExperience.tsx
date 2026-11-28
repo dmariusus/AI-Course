@@ -25,13 +25,14 @@ import type { Course } from '../../api/src/course/course'
 import type { Lesson } from '../../api/src/course/lessons'
 import type { DeviceFit, TrackId } from '../../api/src/course/courseMeta'
 import type { CourseAccess } from '../../api/src/course/access'
-import { formatPrice, type AppStore, type CheckoutProvider } from '../../api/src/billing/pricing'
+import { formatPrice, purchaseTerms, type AppStore } from '../../api/src/billing/pricing'
 import type { AuthUser } from './auth/useAuth'
 import type { AccessControls, CheckoutControls, StoreBillingControls } from './billingApi'
 import { channelPolicy, storeNames, type StoreChannel } from './storeChannel'
 import { AccountIdField } from './AccountIdField'
 import { AdminConsole } from './AdminConsole'
 import { PricingCalculator } from './PricingCalculator'
+import { PaymentRefunds } from './PaymentRefunds'
 import './App.css'
 
 const SAVED_KEY = 'ai-for-everyone.saved.v1'
@@ -78,35 +79,26 @@ type UpgradePanelProps = {
   freeTrackTitles: string[]
 }
 
-function checkoutLabel(provider: CheckoutProvider, providerCount: number): string {
-  if (provider === 'coinbase') return 'Pay with crypto (USDC)'
-  return providerCount > 1 ? 'Pay with card' : 'Unlock the full course'
-}
-
 function WebCheckout({ access, checkout, lessonId }: Pick<UpgradePanelProps, 'access' | 'checkout' | 'lessonId'>) {
   const { pricing } = access
-  const providers = checkout ? pricing.checkoutProviders : []
+  const canCheckout = checkout !== undefined && pricing.checkoutProviders.includes('stripe')
   return (
     <>
-      <span className="upgrade-price-label">{pricing.interval === 'one-time' ? 'Lifetime access' : 'Subscription'}</span>
+      <span className="upgrade-price-label">{pricing.interval === 'one-time' ? 'One-time payment' : 'Subscription'}</span>
       <strong className="upgrade-price">{formatPrice(pricing.unitAmount, pricing.currency, pricing.interval)}</strong>
-      {checkout && providers.length > 0 ? providers.map((provider, index) => (
-        <Button key={provider} appearance={index === 0 ? 'primary' : 'secondary'} size="large"
-          disabled={checkout.busy !== null} onClick={() => checkout.start(provider, lessonId)}>
-          {checkout.busy === provider ? 'Opening secure checkout…' : checkoutLabel(provider, providers.length)}
+      {canCheckout ? (
+        <Button appearance="primary" size="large"
+          disabled={checkout.busy !== null} onClick={() => checkout.start('stripe', lessonId)}>
+          {checkout.busy === 'stripe' ? 'Opening secure checkout…' : 'Unlock the full course'}
         </Button>
-      )) : (
+      ) : (
         <p className="upgrade-manual">Online payment isn’t available yet. Send your account ID to the course administrator to get full access.</p>
       )}
       {checkout?.error && <p className="upgrade-error" role="alert">{checkout.error}</p>}
       <AccountIdField accountId={access.accountId} />
-      {providers.length > 0 && (
+      {canCheckout && (
         <small>
-          {providers.includes('stripe') && 'Card payments are handled securely by Stripe. '}
-          {providers.includes('coinbase') && <>
-            Crypto payments are processed by Coinbase in USDC; lessons unlock once the payment confirms.
-            {pricing.interval !== 'one-time' && ` A crypto payment covers one ${pricing.interval} and does not renew automatically.`}{' '}
-          </>}
+          Card payments are handled securely by Stripe.{' '}
           Paying by invoice instead? Share your account ID with the administrator.
         </small>
       )}
@@ -174,6 +166,7 @@ function UpgradePanel({ access, channel = 'web', checkout, storeBilling, variant
         </ul>
       </div>
       <div className="upgrade-action">
+        {policy.billing !== 'none' && pricing.interval === 'one-time' && <p>{purchaseTerms}</p>}
         {policy.billing === 'web' && <WebCheckout access={access} checkout={checkout} lessonId={lessonId} />}
         {policy.billing === 'store' && policy.store && <StorePurchase access={access} store={policy.store} storeBilling={storeBilling} />}
         {policy.billing === 'none' && (
@@ -536,6 +529,7 @@ export function CourseExperience({
             {cloudError && <Button appearance="secondary" size="small" onClick={retryProgressSync}>Retry sync</Button>}
           </div>
         )}
+        {accessControls?.refundApi && <PaymentRefunds api={accessControls.refundApi} />}
 
         {showAdmin && adminApi && access ? (
           <div className="home-page admin-page">

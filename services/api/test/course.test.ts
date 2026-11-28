@@ -38,8 +38,8 @@ test('only a current delegated course token can read the course catalog', async 
   assert.ok(Object.values(catalog.deviceReadyLessonTips).every(tip => tip.summary === '' && tip.tips.length === 0))
   assert.equal(catalog.access.handsOnLabCount, Object.values(course.lessonGuides).filter(guide => guide.handsOnLab).length)
   const { access } = catalog
-  assert.equal(access.plan, 'open')
-  assert.deepEqual(access.lockedLessonIds, [])
+  assert.equal(access.plan, 'free')
+  assert.ok(access.lockedLessonIds.length > 0)
   assert.equal(course.lessons.length, 53)
   for (const lesson of course.lessons) {
     assert.ok(course.lessonGuides[lesson.id], lesson.id)

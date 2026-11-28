@@ -5,6 +5,7 @@ import {
   defaultPricingSettings,
   isAppStore,
   membershipSources,
+  minimumAccessUntil,
   parsePricingSettings,
   type AppStore,
   type MemberGrant,
@@ -18,11 +19,15 @@ export type StripeCheckoutRecord = {
   customerId: string | null
   subscriptionId: string | null
   checkoutSessionId: string
+  minimumAccess?: boolean
+  paidAt?: string
 }
 
 export type CoinbasePaymentRecord = {
   checkoutId: string
   expiresAt: string | null
+  minimumAccess?: boolean
+  paidAt?: string
 }
 
 export type StorePurchaseRecord = {
@@ -41,6 +46,8 @@ export type AccessStore = {
   grantMembership(accountId: string, grant: MemberGrant, updatedBy: string): Promise<Membership>
   revokeMembership(accountId: string, updatedBy: string): Promise<Membership | null>
   recordStripeCheckout(accountId: string, checkout: StripeCheckoutRecord): Promise<Membership>
+  recordStripeRefund(accountId: string, checkoutSessionId: string): Promise<Membership | null>
+  restoreStripeMembership(accountId: string, checkoutSessionId: string): Promise<Membership | null>
   updateStripeSubscription(accountId: string, subscriptionId: string, active: boolean): Promise<Membership | null>
   recordCoinbasePayment(accountId: string, payment: CoinbasePaymentRecord): Promise<Membership>
   recordCoinbaseRefund(accountId: string, checkoutId: string): Promise<Membership | null>
@@ -75,6 +82,13 @@ type MemberEntity = {
   storePurchaseId?: string
   storeProductId?: string
   storeCheckedAt?: string
+  minimumAccessUntil?: string
+}
+
+export class MinimumAccessError extends Error {
+  constructor() {
+    super('This paid membership is guaranteed for six months and cannot be changed yet.')
+  }
 }
 
 type ClaimEntity = {
@@ -89,6 +103,7 @@ const memberPartition = 'member'
 const claimPartition = 'store-claim'
 const settingsCacheMs = 30_000
 const maxListedMembers = 1000
+const maxPaymentWriteAttempts = 5
 const statuses: readonly MembershipStatus[] = ['active', 'revoked', 'inactive']
 
 let tableReady: Promise<TableClient> | undefined
@@ -140,6 +155,7 @@ function toMembership(entity: TableEntityResult<MemberEntity>): Membership {
     updatedBy: entity.updatedBy,
     stripeCustomerId: entity.stripeCustomerId || null,
     stripeSubscriptionId: entity.stripeSubscriptionId || null,
+    stripeCheckoutSessionId: entity.stripeCheckoutSessionId || null,
     coinbaseCheckoutId: entity.coinbaseCheckoutId || null,
     storePurchase: entity.storePurchaseId && isAppStore(entity.source)
       ? { purchaseId: entity.storePurchaseId, productId: entity.storeProductId ?? '', checkedAt: entity.storeCheckedAt ?? entity.updatedAt }
@@ -158,6 +174,105 @@ async function writeMembership(accountId: string, fields: Partial<MemberEntity>)
   const membership = await readMembership(client, accountId)
   if (!membership) throw new Error('The membership could not be saved.')
   return membership
+}
+
+async function recordPayment(
+  accountId: string,
+  idField: 'stripeCheckoutSessionId' | 'coinbaseCheckoutId' | 'storePurchaseId',
+  fields: Partial<MemberEntity>,
+): Promise<Membership> {
+  const client = await getTable()
+  for (let attempt = 0; attempt < maxPaymentWriteAttempts; attempt += 1) {
+    const existing = await readEntity<MemberEntity>(client, memberPartition, accountId)
+    // Keep later subscription changes, refunds, and manual grants when a checkout is redelivered.
+    if (existing && existing[idField] === fields[idField]) return toMembership(existing)
+    const guaranteedUntil = [existing?.minimumAccessUntil, fields.minimumAccessUntil]
+      .filter((value): value is string => Boolean(value))
+      .sort()
+      .pop()
+    const entity = { partitionKey: memberPartition, rowKey: accountId, ...fields, ...(guaranteedUntil ? { minimumAccessUntil: guaranteedUntil } : {}) }
+    try {
+      if (existing) {
+        await client.updateEntity(entity, 'Merge', { etag: existing.etag })
+      } else {
+        await client.createEntity(entity)
+      }
+    } catch (error) {
+      if (isStatusCode(error, 409) || isStatusCode(error, 412)) continue
+      throw error
+    }
+    const membership = await readMembership(client, accountId)
+    if (!membership) throw new Error('The payment membership could not be saved.')
+    return membership
+  }
+  throw new Error('Membership changed too frequently; retry the payment event.')
+}
+
+async function writeManualMembership(accountId: string, fields: Partial<MemberEntity>, requireExisting: boolean): Promise<Membership | null> {
+  const client = await getTable()
+  for (let attempt = 0; attempt < maxPaymentWriteAttempts; attempt += 1) {
+    const existing = await readEntity<MemberEntity>(client, memberPartition, accountId)
+    if (!existing && requireExisting) return null
+    if (existing?.status === 'active' && existing.minimumAccessUntil && Date.parse(existing.minimumAccessUntil) > Date.now()) {
+      throw new MinimumAccessError()
+    }
+    const entity = { partitionKey: memberPartition, rowKey: accountId, ...fields }
+    try {
+      if (existing) await client.updateEntity(entity, 'Merge', { etag: existing.etag })
+      else await client.createEntity(entity)
+    } catch (error) {
+      if (isStatusCode(error, 409) || isStatusCode(error, 412)) continue
+      throw error
+    }
+    const membership = await readMembership(client, accountId)
+    if (!membership) throw new Error('The membership could not be saved.')
+    return membership
+  }
+  throw new Error('Membership changed too frequently; retry the request.')
+}
+
+async function revokePaymentMembership(
+  accountId: string,
+  source: 'stripe' | 'coinbase',
+  idField: 'stripeCheckoutSessionId' | 'coinbaseCheckoutId',
+  checkoutId: string,
+): Promise<Membership | null> {
+  const client = await getTable()
+  for (let attempt = 0; attempt < maxPaymentWriteAttempts; attempt += 1) {
+    const existing = await readEntity<MemberEntity>(client, memberPartition, accountId)
+    if (!existing || existing.source !== source || existing[idField] !== checkoutId) return null
+    try {
+      await client.updateEntity({
+        partitionKey: memberPartition, rowKey: accountId, status: 'inactive',
+        updatedAt: new Date().toISOString(), updatedBy: source,
+      }, 'Merge', { etag: existing.etag })
+    } catch (error) {
+      if (isStatusCode(error, 409) || isStatusCode(error, 412)) continue
+      throw error
+    }
+    return readMembership(client, accountId)
+  }
+  throw new Error('Membership changed too frequently; retry the refund event.')
+}
+
+async function restoreStripePaymentMembership(accountId: string, checkoutSessionId: string): Promise<Membership | null> {
+  const client = await getTable()
+  for (let attempt = 0; attempt < maxPaymentWriteAttempts; attempt += 1) {
+    const existing = await readEntity<MemberEntity>(client, memberPartition, accountId)
+    if (!existing || existing.source !== 'stripe' || existing.stripeCheckoutSessionId !== checkoutSessionId ||
+        existing.status !== 'inactive') return null
+    try {
+      await client.updateEntity({
+        partitionKey: memberPartition, rowKey: accountId, status: 'active',
+        updatedAt: new Date().toISOString(), updatedBy: 'stripe',
+      }, 'Merge', { etag: existing.etag })
+    } catch (error) {
+      if (isStatusCode(error, 409) || isStatusCode(error, 412)) continue
+      throw error
+    }
+    return readMembership(client, accountId)
+  }
+  throw new Error('Membership changed too frequently; retry the dispute event.')
 }
 
 export const tableAccessStore: AccessStore = {
@@ -208,7 +323,7 @@ export const tableAccessStore: AccessStore = {
 
   async grantMembership(accountId, grant, updatedBy) {
     const now = new Date().toISOString()
-    return writeMembership(accountId, {
+    const membership = await writeManualMembership(accountId, {
       status: 'active',
       source: 'admin',
       note: grant.note,
@@ -216,18 +331,18 @@ export const tableAccessStore: AccessStore = {
       grantedAt: now,
       updatedAt: now,
       updatedBy,
-    })
+    }, false)
+    if (!membership) throw new Error('The membership could not be saved.')
+    return membership
   },
 
   async revokeMembership(accountId, updatedBy) {
-    const client = await getTable()
-    if (!await readMembership(client, accountId)) return null
-    return writeMembership(accountId, { status: 'revoked', updatedAt: new Date().toISOString(), updatedBy })
+    return writeManualMembership(accountId, { status: 'revoked', updatedAt: new Date().toISOString(), updatedBy }, true)
   },
 
   async recordStripeCheckout(accountId, checkout) {
     const now = new Date().toISOString()
-    return writeMembership(accountId, {
+    return recordPayment(accountId, 'stripeCheckoutSessionId', {
       status: 'active',
       source: 'stripe',
       expiresAt: '',
@@ -237,7 +352,16 @@ export const tableAccessStore: AccessStore = {
       stripeCustomerId: checkout.customerId ?? '',
       stripeSubscriptionId: checkout.subscriptionId ?? '',
       stripeCheckoutSessionId: checkout.checkoutSessionId,
+      ...(checkout.minimumAccess && checkout.paidAt ? { minimumAccessUntil: minimumAccessUntil(Date.parse(checkout.paidAt)) } : {}),
     })
+  },
+
+  async recordStripeRefund(accountId, checkoutSessionId) {
+    return revokePaymentMembership(accountId, 'stripe', 'stripeCheckoutSessionId', checkoutSessionId)
+  },
+
+  async restoreStripeMembership(accountId, checkoutSessionId) {
+    return restoreStripePaymentMembership(accountId, checkoutSessionId)
   },
 
   async updateStripeSubscription(accountId, subscriptionId, active) {
@@ -252,11 +376,8 @@ export const tableAccessStore: AccessStore = {
   },
 
   async recordCoinbasePayment(accountId, payment) {
-    const existing = await readMembership(await getTable(), accountId)
-    // A redelivered event for the same checkout must not undo a later refund or revocation.
-    if (existing && existing.source === 'coinbase' && existing.coinbaseCheckoutId === payment.checkoutId) return existing
     const now = new Date().toISOString()
-    return writeMembership(accountId, {
+    return recordPayment(accountId, 'coinbaseCheckoutId', {
       status: 'active',
       source: 'coinbase',
       expiresAt: payment.expiresAt ?? '',
@@ -264,17 +385,12 @@ export const tableAccessStore: AccessStore = {
       updatedAt: now,
       updatedBy: 'coinbase',
       coinbaseCheckoutId: payment.checkoutId,
+      ...(payment.minimumAccess && payment.paidAt ? { minimumAccessUntil: minimumAccessUntil(Date.parse(payment.paidAt)) } : {}),
     })
   },
 
   async recordCoinbaseRefund(accountId, checkoutId) {
-    const existing = await readMembership(await getTable(), accountId)
-    if (!existing || existing.source !== 'coinbase' || existing.coinbaseCheckoutId !== checkoutId) return null
-    return writeMembership(accountId, {
-      status: 'inactive',
-      updatedAt: new Date().toISOString(),
-      updatedBy: 'coinbase',
-    })
+    return revokePaymentMembership(accountId, 'coinbase', 'coinbaseCheckoutId', checkoutId)
   },
 
   async claimStorePurchase(store, purchaseId, accountId) {
@@ -296,7 +412,7 @@ export const tableAccessStore: AccessStore = {
     const existing = await readMembership(await getTable(), accountId)
     const samePurchase = existing?.source === purchase.store && existing.storePurchase?.purchaseId === purchase.purchaseId
     const now = new Date().toISOString()
-    return writeMembership(accountId, {
+    const fields = {
       status: purchase.active ? 'active' : 'inactive',
       source: purchase.store,
       ...(samePurchase ? {} : { note: '', grantedAt: now }),
@@ -306,6 +422,10 @@ export const tableAccessStore: AccessStore = {
       storePurchaseId: purchase.purchaseId,
       storeProductId: purchase.productId,
       storeCheckedAt: now,
-    })
+      ...(!samePurchase && purchase.active && purchase.expiresAt === null
+        ? { minimumAccessUntil: minimumAccessUntil(Date.now()) }
+        : {}),
+    }
+    return samePurchase ? writeMembership(accountId, fields) : recordPayment(accountId, 'storePurchaseId', fields)
   },
 }

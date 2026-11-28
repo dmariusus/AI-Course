@@ -47,7 +47,7 @@ export type CourseAccessInput = {
 export function applyCourseAccess(course: Course, input: CourseAccessInput): CourseWithAccess {
   const { settings } = input
   const active = isMembershipActive(input.membership, input.now)
-  const plan: CoursePlan = settings.accessMode === 'open' ? 'open' : active ? 'paid' : 'free'
+  const plan: CoursePlan = input.isAdmin || active ? 'paid' : 'free'
   const freeTracks = new Set(settings.freeTrackIds)
   const freeLessonIds = new Set(course.learningTracks.filter(track => freeTracks.has(track.id)).flatMap(track => track.lessonIds))
   const locked = new Set(plan === 'free' && !input.isAdmin

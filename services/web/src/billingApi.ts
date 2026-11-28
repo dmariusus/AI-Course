@@ -46,6 +46,20 @@ export type StoreBillingControls = {
   restore: () => void
 }
 
+export type RefundPayment = {
+  provider: CheckoutProvider
+  checkoutId: string
+  paidAt: string | null
+  status: 'none' | 'pending' | 'succeeded' | 'failed'
+  disputeStatus: 'none' | 'open' | 'won' | 'lost'
+  eligible: boolean
+}
+
+export type RefundApi = {
+  listPayments: () => Promise<RefundPayment[]>
+  requestRefund: (payment: RefundPayment) => Promise<RefundPayment['status']>
+}
+
 export type AccessControls = {
   access: CourseAccess
   channel?: StoreChannel
@@ -54,6 +68,7 @@ export type AccessControls = {
   notice?: AccessNotice | null
   dismissNotice?: () => void
   adminApi?: AdminApi
+  refundApi?: RefundApi
   onAccessChanged?: () => void
 }
 
@@ -123,6 +138,32 @@ export async function startCheckout(token: string, provider: CheckoutProvider, l
     throw new Error('Checkout returned an invalid payment link.')
   }
   return url
+}
+
+export function createRefundApi(getToken: () => Promise<string>): RefundApi {
+  return {
+    listPayments: async () => {
+      const result = await send('billing/refunds', await getToken(), 'GET')
+      if (!isRecord(result) || !Array.isArray(result.payments) || !result.payments.every(payment =>
+        isRecord(payment) && isCheckoutProvider(payment.provider) && typeof payment.checkoutId === 'string' &&
+        (payment.paidAt === null || typeof payment.paidAt === 'string') &&
+        ['none', 'pending', 'succeeded', 'failed'].includes(String(payment.status)) &&
+        ['none', 'open', 'won', 'lost'].includes(String(payment.disputeStatus)) &&
+        typeof payment.eligible === 'boolean')) {
+        throw new Error('The refund service returned an invalid response.')
+      }
+      return result.payments as RefundPayment[]
+    },
+    requestRefund: async payment => {
+      const result = await send('billing/refunds', await getToken(), 'POST', {
+        provider: payment.provider, checkoutId: payment.checkoutId,
+      })
+      if (!isRecord(result) || !['pending', 'succeeded', 'failed'].includes(String(result.status))) {
+        throw new Error('The refund service returned an invalid response.')
+      }
+      return result.status as RefundPayment['status']
+    },
+  }
 }
 
 // The API asks the store itself whether the purchase is real, paid, and made for this account before unlocking the course.
