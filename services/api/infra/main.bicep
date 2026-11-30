@@ -106,6 +106,15 @@ param appleKeyId string = ''
 @description('Optional App Store Connect In-App Purchase private key (.p8 contents).')
 param applePrivateKey string = ''
 
+@description('Optional Azure Communication Services endpoint used to email learner feedback. The Function App identity needs the Communication and Email Service Owner role on that resource.')
+param acsEndpoint string = ''
+
+@description('Optional verified ACS sender address for feedback email.')
+param feedbackFromAddress string = ''
+
+@description('Optional address that receives learner feedback.')
+param feedbackToAddress string = ''
+
 var tableDataContributorRoleId = '0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3'
 var hostStorageConnectionString = 'DefaultEndpointsProtocol=https;AccountName=${functionStorage.name};AccountKey=${functionStorage.listKeys().keys[0].value};EndpointSuffix=${environment().suffixes.storage}'
 
@@ -319,6 +328,18 @@ resource functionApp 'Microsoft.Web/sites@2024-04-01' = {
         {
           name: 'APPLE_PRIVATE_KEY'
           value: applePrivateKey
+        }
+        {
+          name: 'ACS_ENDPOINT'
+          value: acsEndpoint
+        }
+        {
+          name: 'FEEDBACK_FROM_ADDRESS'
+          value: feedbackFromAddress
+        }
+        {
+          name: 'FEEDBACK_TO_ADDRESS'
+          value: feedbackToAddress
         }
       ]
     }

@@ -33,6 +33,7 @@ import { AccountIdField } from './AccountIdField'
 import { AdminConsole } from './AdminConsole'
 import { PricingCalculator } from './PricingCalculator'
 import { PaymentRefunds } from './PaymentRefunds'
+import { FeedbackButton } from './Feedback'
 import './App.css'
 
 const SAVED_KEY = 'ai-for-everyone.saved.v1'
@@ -503,6 +504,7 @@ export function CourseExperience({
                   <span className="manage-access-label">Manage access</span>
                 </Button>
               )}
+              {authUser && accessControls?.feedbackApi && <FeedbackButton api={accessControls.feedbackApi} />}
               <span className="account-name">{authUser?.displayName ?? 'Local preview'}</span>
               <Button appearance="subtle" size="small" onClick={signOut}>{authUser ? 'Sign out' : 'Exit preview'}</Button>
             </div>

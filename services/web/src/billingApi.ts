@@ -13,6 +13,7 @@ import {
   type PricingSettings,
 } from '../../api/src/billing/pricing'
 import { apiBaseUrl } from './apiConfig'
+import type { FeedbackApi } from './feedbackApi'
 import type { StoreChannel, StorePurchaseProof } from './storeChannel'
 
 export type AdminApi = {
@@ -69,6 +70,7 @@ export type AccessControls = {
   dismissNotice?: () => void
   adminApi?: AdminApi
   refundApi?: RefundApi
+  feedbackApi?: FeedbackApi
   onAccessChanged?: () => void
 }
 

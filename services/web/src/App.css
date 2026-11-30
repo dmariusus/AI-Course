@@ -2832,6 +2832,15 @@
   gap: 6px;
 }
 
+.feedback-dialog {
+  display: grid;
+  gap: 14px;
+}
+
+.feedback-dialog p {
+  margin: 0;
+}
+
 .payment-refunds {
   margin: 28px auto;
   padding: 18px 22px;

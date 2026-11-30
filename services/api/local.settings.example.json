@@ -28,7 +28,10 @@
     "APPLE_PRODUCT_TYPE": "",
     "APPLE_ISSUER_ID": "",
     "APPLE_KEY_ID": "",
-    "APPLE_PRIVATE_KEY": ""
+    "APPLE_PRIVATE_KEY": "",
+    "ACS_ENDPOINT": "",
+    "FEEDBACK_FROM_ADDRESS": "",
+    "FEEDBACK_TO_ADDRESS": ""
   },
   "Host": {
     "CORS": "http://localhost:5173,http://127.0.0.1:5173"
