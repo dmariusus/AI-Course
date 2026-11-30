@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   build: {
-    rolldownOptions: { input: ['index.html', 'auth-callback.html'] },
+    rolldownOptions: { input: ['index.html', 'ai-class.html', 'auth-callback.html'] },
   },
   server: {
     fs: { allow: ['.'] },

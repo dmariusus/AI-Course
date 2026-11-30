@@ -2,19 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#eef1f7" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="A practical AI learning field guide with searchable lessons, guided labs, device-friendly study modes, and private notes."
-    />
-    <title>AI for Everyone — A Practical Learning Field Guide</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Abenta</title>
+    <script>
+      const checkout = new URLSearchParams(location.search).get('checkout')
+      if (checkout === 'success' || checkout === 'cancelled') {
+        location.replace('/ai-class' + location.search + location.hash)
+      }
+    </script>
   </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+  <body></body>
 </html>

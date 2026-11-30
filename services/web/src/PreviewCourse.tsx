@@ -143,6 +143,6 @@ export function PreviewCourse({ course, full, plan, admin, channel }: PreviewCou
       return next
     })}
     resetProgress={() => setCompleted(new Set())} retryProgressSync={() => {}}
-    signOut={() => location.assign('/')} />
+    signOut={() => location.assign('/ai-class.html')} />
 }
 
