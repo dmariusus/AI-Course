@@ -548,8 +548,8 @@ export function CourseExperience({
                 <span className="eyebrow light">A smarter place to learn AI</span>
                 <h1>Turn AI from confusing to <em>useful.</em></h1>
                 <p className="hero-lead">
-                  This AI teaching course was generated from my experience as a developer at Microsoft. Follow a practical
-                  path through clear explanations, realistic examples, guided work, and responsible human review.
+                  Choose a goal, follow a practical path, and keep what matters. Every lesson combines clear explanations,
+                  realistic examples, guided work, and a responsible human review.
                 </p>
                 <div className="hero-actions">
                   <Button appearance="primary" size="large" onClick={() => recommendedLesson && navigate(recommendedLesson.id)}>

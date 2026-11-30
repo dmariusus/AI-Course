@@ -17,8 +17,6 @@ npm install
 npm run dev
 ```
 
-The root page introduces the course and links to sign-in. The course entry point is `/ai-class.html`; the root also handles payment returns. Pages remain marked `noindex`, which is not access control: the site files and Azure default hostname remain publicly accessible. To open the app with Vite locally, use `/ai-class.html`.
-
 The course requires sign-in, including when opened from a direct lesson link. The website's static files are public, but the API requires a valid Entra token before it returns course data. Without the Entra settings below, the course stays locked; there is no guest or offline entry point.
 
 **Want to see everything without setting up sign-in?** With the dev server running (`npm --prefix services\web run dev`), open [the full course preview](http://localhost:5173/preview.html?course=full) to browse all 53 lessons, learning paths, and iPad/iPhone filters. You can also choose **Preview the full course locally** on the local sign-in screen. If Vite prints a different port, use that port. This view loads the curriculum directly from `services/api/src/course` and works only on the Vite dev server at `localhost`, `127.0.0.1`, or `[::1]`. It does not use Entra or the API, and progress resets on refresh.

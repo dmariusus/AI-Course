@@ -133,51 +133,15 @@ export function CourseGate() {
   if (!ready) return <AccessScreen title="Checking sign-in"><p role="status">Please wait…</p></AccessScreen>
   if (user && configured) return <OpenCourse key={user.id} user={user} />
   return (
-    <div className="signin-page">
-      <header className="signin-header">
-        <a className="signin-brand" href="/">
-          <img src="/pachailang-avatar.svg" alt="" />
-          <span>AI for Everyone</span>
-        </a>
-        <a className="signin-home-link" href="/">Back to home</a>
-      </header>
-      <main className="signin-layout">
-        <section className="signin-panel" aria-labelledby="signin-heading">
-          <div className="signin-panel-icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <path d="M12 3v2m0 14v2M3 12h2m14 0h2M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-            </svg>
-          </div>
-          <p className="signin-panel-label">Your learning space</p>
-          <h1 id="signin-heading">Sign in to learn</h1>
-          <p className="signin-description">Open your dashboard, follow guided lessons, and keep track of your progress.</p>
-          {configured
-            ? <button className="signin-button" onClick={() => void signIn()}>Sign in <span aria-hidden="true">→</span></button>
-            : <p className="signin-status" role="status">Sign-in is unavailable. Please contact the course administrator.</p>}
-          {configured && error && <p className="signin-error" role="alert">{error}</p>}
-          <p className="signin-note">Learn clearly. Build carefully. Stay in charge.</p>
-          {localPreviewAvailable && <div className="signin-preview">
-            <strong>Local course previews</strong>
-            <p>
-              <a href="/preview.html?course=full&plan=paid">Paid member</a> · <a href="/preview.html?course=full&plan=free">Free learner</a> · <a href="/preview.html?course=full&plan=free&admin=1">Admin</a> · <a href="/preview.html">Sample lessons</a>
-            </p>
-          </div>}
-        </section>
-        <section className="signin-intro" aria-labelledby="signin-intro-heading">
-          <div className="signin-intro-copy">
-            <p className="signin-eyebrow">A practical course for curious minds</p>
-            <h2 id="signin-intro-heading">Learn AI with <em>confidence.</em></h2>
-            <p>
-              This AI teaching course was generated from my experience as a developer at Microsoft.
-              Explore clear lessons and practical exercises at your own pace.
-            </p>
-          </div>
-          <div className="signin-guide">
-            <img src="/pachailang-guide.svg" alt="" />
-            <div><strong>A friendly guide to AI</strong><span>From the fundamentals to hands-on practice.</span></div>
-          </div>
-        </section>
-      </main>
-    </div>
+    <AccessScreen title="Sign in to learn">
+      <p>Sign in to open your dashboard, read lessons, and track your progress.</p>
+      {configured
+        ? <button onClick={() => void signIn()}>Sign in</button>
+        : <p role="status">Sign-in is unavailable. Please contact the course administrator.</p>}
+      {configured && error && <p role="alert">{error}</p>}
+      {localPreviewAvailable && <p>
+        <a href="/preview.html?course=full&plan=paid">Preview as a paid member</a> · <a href="/preview.html?course=full&plan=free">as a free learner</a> · <a href="/preview.html?course=full&plan=free&admin=1">as an admin</a> · <a href="/preview.html">Sample lessons</a>
+      </p>}
+    </AccessScreen>
   )
 }
