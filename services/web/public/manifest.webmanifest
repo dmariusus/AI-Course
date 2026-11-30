@@ -5,7 +5,7 @@
   "description": "A practical AI learning field guide with searchable lessons, guided labs, device-friendly study modes, and private notes.",
   "lang": "en",
   "dir": "ltr",
-  "start_url": "/ai-class",
+  "start_url": "/ai-class.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
