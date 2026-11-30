@@ -4,7 +4,57 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>Abenta</title>
+    <meta name="description" content="A practical AI course generated from its creator's experience as a developer at Microsoft." />
+    <meta name="theme-color" content="#101a35" />
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <title>AI for Everyone — Learn AI with confidence</title>
+    <style>
+      :root { font-family: "Segoe UI", Inter, system-ui, sans-serif; color: #17243d; background: #f3f5fa; }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      a { color: inherit; }
+      a:focus-visible { outline: 3px solid #65cdb9; outline-offset: 4px; }
+      .site-header { width: min(1200px, calc(100% - 40px)); margin: auto; min-height: 84px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+      .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 750; text-decoration: none; }
+      .brand img { width: 43px; height: 43px; border-radius: 13px; }
+      .header-link { font-size: 14px; font-weight: 700; text-decoration: none; }
+      .header-link:hover { text-decoration: underline; }
+      main { width: min(1200px, calc(100% - 40px)); margin: 0 auto; }
+      .hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .7fr); align-items: center; gap: clamp(32px, 6vw, 80px); padding: clamp(32px, 6vw, 76px); overflow: hidden; border-radius: 30px; color: #fff; background: radial-gradient(circle at 85% 20%, #344a81 0, transparent 35%), radial-gradient(circle at 5% 100%, #194b52 0, transparent 36%), #101a35; box-shadow: 0 24px 60px rgba(27, 38, 70, .16); }
+      .eyebrow { margin: 0 0 18px; color: #95dfd1; font-size: 12px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+      h1 { max-width: 700px; margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(45px, 5.7vw, 72px); font-weight: 500; letter-spacing: -.045em; line-height: 1.05; }
+      h1 em { color: #95dfd1; font-weight: 500; }
+      .lead { max-width: 620px; margin: 24px 0 0; color: #d7dfed; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.7; }
+      .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 30px; }
+      .button { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 22px; border-radius: 10px; background: #a6e7d8; color: #102c37; font-weight: 750; text-decoration: none; }
+      .button:hover { background: #c0f1e6; }
+      .hero-note { color: #d7dfed; font-size: 14px; }
+      .hero-card { padding: 15px; border: 1px solid rgba(255,255,255,.2); border-radius: 24px; background: rgba(255,255,255,.09); }
+      .hero-card img { display: block; width: 100%; border-radius: 16px; }
+      .card-caption { padding: 16px 6px 5px; }
+      .card-caption strong, .card-caption span { display: block; }
+      .card-caption strong { font-size: 16px; }
+      .card-caption span { margin-top: 5px; color: #cbd6e8; font-size: 14px; line-height: 1.5; }
+      .approach { padding: 58px 0 70px; }
+      .approach-heading { margin: 0 0 24px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(29px, 3vw, 38px); font-weight: 500; letter-spacing: -.03em; }
+      .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .feature { padding: 25px; border: 1px solid #e0e5ee; border-radius: 18px; background: #fff; }
+      .feature span { color: #317b70; font-size: 12px; font-weight: 750; letter-spacing: .12em; }
+      .feature h3 { margin: 14px 0 8px; font-size: 17px; }
+      .feature p { margin: 0; color: #526179; font-size: 15px; line-height: 1.65; }
+      footer { padding: 0 0 30px; color: #66748a; font-size: 13px; }
+      @media (max-width: 760px) {
+        .hero { grid-template-columns: 1fr; }
+        .hero-card { max-width: 380px; }
+        .features { grid-template-columns: 1fr; }
+        .approach { padding: 42px 0 50px; }
+      }
+      @media (max-width: 420px) {
+        .site-header, main { width: calc(100% - 28px); }
+        .hero { padding: 32px 24px; border-radius: 22px; }
+        h1 { font-size: 43px; }
+      }
+    </style>
     <script>
       const checkout = new URLSearchParams(location.search).get('checkout')
       if (checkout === 'success' || checkout === 'cancelled') {
@@ -12,5 +62,46 @@
       }
     </script>
   </head>
-  <body></body>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/">
+        <img src="/pachailang-avatar.svg" alt="" />
+        <span>AI for Everyone</span>
+      </a>
+      <a class="header-link" href="/ai-class.html">Sign in &rarr;</a>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="hero-heading">
+        <div>
+          <p class="eyebrow">A practical course for curious minds</p>
+          <h1 id="hero-heading">Understand AI. Put it to <em>work.</em></h1>
+          <p class="lead">
+            This AI teaching course was generated from my experience as a developer at Microsoft.
+            It brings clear explanations and practical exercises together to help you learn AI with confidence.
+          </p>
+          <div class="hero-actions">
+            <a class="button" href="/ai-class.html">Explore the course &rarr;</a>
+            <span class="hero-note">Learn at your own pace</span>
+          </div>
+        </div>
+        <div class="hero-card">
+          <img src="/pachailang-guide.svg" alt="" />
+          <div class="card-caption">
+            <strong>A friendly guide to AI</strong>
+            <span>From the fundamentals to hands-on practice.</span>
+          </div>
+        </div>
+      </section>
+      <section class="approach" aria-labelledby="approach-heading">
+        <p class="eyebrow" style="color: #317b70">Learn by doing</p>
+        <h2 class="approach-heading" id="approach-heading">A clearer path into AI.</h2>
+        <div class="features">
+          <div class="feature"><span>01</span><h3>Start with the essentials</h3><p>Build a foundation with clear, approachable explanations.</p></div>
+          <div class="feature"><span>02</span><h3>Put ideas into practice</h3><p>Explore realistic examples and guided, hands-on lessons.</p></div>
+          <div class="feature"><span>03</span><h3>Keep your judgment</h3><p>Learn to review AI outputs and use tools responsibly.</p></div>
+        </div>
+      </section>
+      <footer>AI for Everyone &middot; Learn clearly. Build carefully. Stay in charge.</footer>
+    </main>
+  </body>
 </html>

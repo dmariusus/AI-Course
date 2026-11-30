@@ -134,6 +134,7 @@ export function CourseGate() {
   if (user && configured) return <OpenCourse key={user.id} user={user} />
   return (
     <AccessScreen title="Sign in to learn">
+      <p>This practical AI teaching course was generated from its creator&apos;s experience as a developer at Microsoft.</p>
       <p>Sign in to open your dashboard, read lessons, and track your progress.</p>
       {configured
         ? <button onClick={() => void signIn()}>Sign in</button>
