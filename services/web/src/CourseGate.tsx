@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAuth, type AuthUser } from './auth/useAuth'
 import { getCourse } from './progressApi'
-import { localPreviewAvailable } from './localPreview'
+import { CourseWelcome } from './CourseWelcome'
 import type { AccessNotice } from './billingApi'
 import { detectStoreChannel } from './storeChannel'
 import type { CourseWithAccess } from '../../api/src/course/access'
@@ -132,16 +132,5 @@ export function CourseGate() {
   const { ready, configured, user, error, signIn } = useAuth()
   if (!ready) return <AccessScreen title="Checking sign-in"><p role="status">Please wait…</p></AccessScreen>
   if (user && configured) return <OpenCourse key={user.id} user={user} />
-  return (
-    <AccessScreen title="Sign in to learn">
-      <p>Sign in to open your dashboard, read lessons, and track your progress.</p>
-      {configured
-        ? <button onClick={() => void signIn()}>Sign in</button>
-        : <p role="status">Sign-in is unavailable. Please contact the course administrator.</p>}
-      {configured && error && <p role="alert">{error}</p>}
-      {localPreviewAvailable && <p>
-        <a href="/preview.html?course=full&plan=paid">Preview as a paid member</a> · <a href="/preview.html?course=full&plan=free">as a free learner</a> · <a href="/preview.html?course=full&plan=free&admin=1">as an admin</a> · <a href="/preview.html">Sample lessons</a>
-      </p>}
-    </AccessScreen>
-  )
+  return <CourseWelcome configured={configured} error={error} onSignIn={() => void signIn()} />
 }

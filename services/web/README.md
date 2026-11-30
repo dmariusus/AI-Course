@@ -17,7 +17,7 @@ npm install
 npm run dev
 ```
 
-The deployed course entry point is `/ai-class`; the root page is blank except for payment return handling. This is an unlisted URL, not access control: the site files and Azure default hostname remain publicly accessible. To open the app with Vite locally, use `/ai-class.html`.
+The deployed course entry point is `/ai-class`; it shows a course introduction and sign-in, while the root page is blank except for payment return handling. This is an unlisted URL, not access control: the site files and Azure default hostname remain publicly accessible. To open the app with Vite locally, use `/ai-class.html`.
 
 The course requires sign-in, including when opened from a direct lesson link. The website's static files are public, but the API requires a valid Entra token before it returns course data. Without the Entra settings below, the course stays locked; there is no guest or offline entry point.
 
