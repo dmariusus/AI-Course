@@ -129,7 +129,16 @@ function OpenCourse({ user }: { user: AuthUser }) {
 }
 
 export function CourseGate() {
-  const { ready, configured, user, error, signIn } = useAuth()
+  const { ready, configured, user, error, signingIn, signIn, cancelSignIn } = useAuth()
+  if (signingIn) {
+    return (
+      <AccessScreen title="Finish signing in">
+        <p role="status">Continue in the sign-in window. If you're waiting for an emailed code, enter it there when it arrives.</p>
+        <p>Closed the window? Cancel and sign in again.</p>
+        <button onClick={cancelSignIn}>Cancel</button>
+      </AccessScreen>
+    )
+  }
   if (!ready) return <AccessScreen title="Checking sign-in"><p role="status">Please wait…</p></AccessScreen>
   if (user && configured) return <OpenCourse key={user.id} user={user} />
   return <CourseWelcome configured={configured} error={error} onSignIn={() => void signIn()} />

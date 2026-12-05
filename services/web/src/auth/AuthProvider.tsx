@@ -1,5 +1,5 @@
 import { BrowserCacheLocation, InteractionRequiredAuthError, PublicClientApplication, type AccountInfo } from '@azure/msal-browser'
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AuthContext, type AuthContextValue, type AuthUser } from './useAuth'
 
 const clientId = import.meta.env.VITE_ENTRA_CLIENT_ID?.trim()
@@ -26,6 +26,9 @@ const configurationError = !hasSettings
     : null
 const configured = configurationError === null
 
+// MSAL's 60-second default is too short for learners waiting on an emailed one-time code, which Entra keeps valid for 30 minutes.
+const popupTimeoutMs = 15 * 60 * 1000
+
 const msalInstance = configured && clientId && authority
   ? new PublicClientApplication({
       auth: {
@@ -37,6 +40,9 @@ const msalInstance = configured && clientId && authority
       },
       cache: {
         cacheLocation: BrowserCacheLocation.SessionStorage,
+      },
+      system: {
+        popupBridgeTimeout: popupTimeoutMs,
       },
     })
   : null
@@ -50,6 +56,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<AccountInfo | null>(null)
   const [expiresAt, setExpiresAt] = useState(0)
   const [error, setError] = useState<string | null>(configurationError)
+  const [signingIn, setSigningIn] = useState(false)
+  const signInAttempt = useRef(0)
 
   useEffect(() => {
     if (!msalInstance) return
@@ -73,27 +81,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError(configurationError || 'Entra sign-in is not configured.')
       return
     }
-    setReady(false)
+    const attempt = ++signInAttempt.current
+    setSigningIn(true)
     try {
       const result = await msalInstance.loginPopup({
         scopes: [progressScope],
         prompt: 'select_account',
+        // MSAL cannot tell when the popup is closed, so a cancelled attempt may still be pending; replace it.
+        overrideInteractionInProgress: true,
       })
+      if (attempt !== signInAttempt.current) return
       if (result.account) {
         msalInstance.setActiveAccount(result.account)
         setAccount(result.account)
       }
     } catch (signInError) {
-      setError(errorMessage(signInError))
+      if (attempt === signInAttempt.current) setError(errorMessage(signInError))
     } finally {
-      setReady(true)
+      if (attempt === signInAttempt.current) setSigningIn(false)
     }
   }, [])
 
+  const cancelSignIn = useCallback(() => {
+    signInAttempt.current += 1
+    setSigningIn(false)
+  }, [])
+
+  // The local session ends immediately; server logout is best effort, so a closed logout popup must not block the page.
   const signOut = useCallback(async () => {
     setError(null)
     if (!msalInstance) return
-    setReady(false)
     setAccount(null)
     setExpiresAt(0)
     msalInstance.setActiveAccount(null)
@@ -101,8 +118,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await msalInstance.logoutPopup({ account: account ?? undefined })
     } catch (signOutError) {
       setError(errorMessage(signOutError))
-    } finally {
-      setReady(true)
     }
   }, [account])
 
@@ -159,10 +174,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ready,
     user,
     error,
+    signingIn,
     signIn,
+    cancelSignIn,
     signOut,
     getAccessToken,
-  }), [ready, user, error, signIn, signOut, getAccessToken])
+  }), [ready, user, error, signingIn, signIn, cancelSignIn, signOut, getAccessToken])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

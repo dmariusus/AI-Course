@@ -10,7 +10,9 @@ export type AuthContextValue = {
   ready: boolean
   user: AuthUser | null
   error: string | null
+  signingIn: boolean
   signIn: () => Promise<void>
+  cancelSignIn: () => void
   signOut: () => Promise<void>
   getAccessToken: () => Promise<string>
 }
